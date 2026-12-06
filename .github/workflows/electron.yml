@@ -79,19 +79,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run publish:linux
 
+      - id: notes
+        uses: eeegoloauq/.github/actions/tag-release-notes@main
+        with:
+          tag: v${{ steps.version.outputs.version }}
+          output: ${{ runner.temp }}/release-notes.md
+
       - name: Update release description
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ steps.notes.outputs.path }}
         shell: bash
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
           TAG="v${VERSION}"
-          # What changed comes from the annotated tag; the tables below are boilerplate.
-          NOTES="$RUNNER_TEMP/release-notes.md"
-          git config --global --add safe.directory "$PWD"
-          # The checkout has the tagged commit but not the annotated tag object.
-          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
-          git tag -l --format='%(contents)' "$TAG" > "$NOTES"
           if [ -s "$NOTES" ]; then printf '\n' >> "$NOTES"; fi
           cat >> "$NOTES" <<EOF
           ## Downloads
