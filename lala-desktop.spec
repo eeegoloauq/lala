@@ -29,7 +29,7 @@ Recommends:     pipewire
 BuildRequires:  nodejs >= 20
 BuildRequires:  nodejs-npm
 BuildRequires:  desktop-file-utils
-BuildRequires:  libappstream-glib
+BuildRequires:  appstream
 
 %description
 Lala is self-hosted voice and video chat built on LiveKit (WebRTC SFU) —
@@ -66,7 +66,7 @@ done
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/lala-desktop.desktop
-appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/app.lala.desktop.metainfo.xml
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/app.lala.desktop.metainfo.xml
 
 %posttrans
 # The GitHub RPM (electron-builder, /opt/Lala) links /usr/bin/lala-desktop through
