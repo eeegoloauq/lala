@@ -80,7 +80,7 @@ jobs:
         run: npm run publish:linux
 
       - id: notes
-        uses: eeegoloauq/.github/actions/tag-release-notes@main
+        uses: eeegoloauq/.github/actions/tag-release-notes@5f3b2b0a692f0af36c85af7210407a866b68e0ee # main
         with:
           tag: v${{ steps.version.outputs.version }}
           output: ${{ runner.temp }}/release-notes.md
