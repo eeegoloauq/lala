@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getRoomBots } from '../../lib/api';
 import { errorMessage } from '../../lib/errorMessage';
 import { addBotToRoom } from '../../lib/pendingBots';
 import type { RoomBot } from '../../lib/types';
 import { useDismiss } from '../../hooks/useDismiss';
+import { useMenuPosition } from '../../hooks/useMenuPosition';
 import { ListensMark } from '../../ui/BotBadge';
 import { Avatar } from '../room/VideoGrid/Avatar';
 import { avatarUrl } from '../../lib/avatarUtils';
 import { CheckIcon, EarIcon, LockIcon } from '../room/icons/Icons';
-// The same themed menu as the room and participant menus; a bottom sheet on phones.
+// The same themed menu as the room and participant menus.
 import '../room/VideoGrid/participant-context-menu.css';
 import './add-bot-menu.css';
 
@@ -25,7 +26,7 @@ interface AddBotMenuProps {
 /** The bots this room may have, from "Add bot" under the room's people. */
 export function AddBotMenu({ roomId, locked, x, y, onClose }: AddBotMenuProps) {
     const { t } = useTranslation();
-    const ref = useRef<HTMLDivElement>(null);
+    const { ref, style } = useMenuPosition(x, y);
     const [bots, setBots] = useState<RoomBot[] | null>(null);
     const [confirming, setConfirming] = useState<RoomBot | null>(null);
     const [busy, setBusy] = useState(false);
@@ -54,12 +55,6 @@ export function AddBotMenu({ roomId, locked, x, y, onClose }: AddBotMenuProps) {
 
     // One that will hear the call asks first.
     const choose = (bot: RoomBot) => (bot.listens ? setConfirming(bot) : add(bot));
-
-    const style: React.CSSProperties = {
-        position: 'fixed',
-        top: Math.max(8, Math.min(y, window.innerHeight - 280)),
-        left: Math.max(8, Math.min(x, window.innerWidth - 260)),
-    };
 
     if (confirming) {
         return (

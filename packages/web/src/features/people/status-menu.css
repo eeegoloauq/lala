@@ -1,6 +1,7 @@
 .status-menu {
     --status-ring: var(--bg-secondary);
     width: 240px;
+    max-width: calc(100vw - 16px);
 }
 
 .status-menu-item {
@@ -24,10 +25,6 @@
 }
 
 @media (max-width: 640px) {
-    .status-menu {
-        width: auto;
-    }
-
     .status-menu-item {
         padding-block: 8px;
     }

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { PresenceChoice } from '../../lib/types';
 import { useDismiss } from '../../hooks/useDismiss';
@@ -10,7 +11,7 @@ import './status-menu.css';
 
 interface StatusMenuProps {
     current: PresenceChoice;
-    /** The element it opens from; the menu sits above it. */
+    /** The element it opens from; the menu sits above it, or below when there is no room. */
     anchor: DOMRect;
     onPick: (status: PresenceChoice) => void;
     onClose: () => void;
@@ -22,14 +23,35 @@ const GAP = 8;
 export function StatusMenu({ current, anchor, onPick, onClose }: StatusMenuProps) {
     const { t } = useTranslation();
     const ref = useRef<HTMLDivElement>(null);
-    const [top, setTop] = useState(anchor.top);
+    const [pos, setPos] = useState({ left: anchor.left, top: anchor.top });
     useDismiss(ref, onClose);
-    useLayoutEffect(() => {
-        setTop(Math.max(GAP, anchor.top - (ref.current?.offsetHeight ?? 0) - GAP));
-    }, [anchor]);
 
-    return (
-        <div className="ctx-menu status-menu" ref={ref} role="menu" style={{ position: 'fixed', top, left: anchor.left }}>
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const place = () => {
+            const { width, height } = el.getBoundingClientRect();
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const left = Math.max(GAP, Math.min(anchor.left, vw - width - GAP));
+            // Above the avatar by default; below it if the top edge would be cut off.
+            const above = anchor.top - height - GAP;
+            const top = above >= GAP ? above : Math.min(anchor.bottom + GAP, vh - height - GAP);
+            const next = { left, top: Math.max(GAP, Math.min(top, vh - height - GAP)) };
+            setPos(prev => (prev.left === next.left && prev.top === next.top ? prev : next));
+        };
+        place();
+        const observer = new ResizeObserver(place);
+        observer.observe(el);
+        window.addEventListener('resize', place);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', place);
+        };
+    }, [anchor.left, anchor.top, anchor.bottom]);
+
+    return createPortal(
+        <div className="ctx-menu status-menu" ref={ref} role="menu" style={{ position: 'fixed', ...pos }}>
             {PRESENCE_CHOICES.map(status => (
                 <button
                     key={status}
@@ -48,6 +70,7 @@ export function StatusMenu({ current, anchor, onPick, onClose }: StatusMenuProps
                     {status === current && <CheckIcon size={14} strokeWidth={2.2} />}
                 </button>
             ))}
-        </div>
+        </div>,
+        document.body,
     );
 }

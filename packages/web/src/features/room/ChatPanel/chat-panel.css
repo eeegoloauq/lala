@@ -101,7 +101,7 @@
     border-radius: 0;
     border: none;
     background: var(--bg-primary);
-    z-index: var(--z-dialog);
+    z-index: var(--z-phone-chat);
   }
 
   .cp-panel.cp-overlay .cp-header {

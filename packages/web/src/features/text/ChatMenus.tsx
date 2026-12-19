@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { ChatMessage } from '../../lib/types';
@@ -8,24 +8,9 @@ import { plainText } from '../../lib/chatMarkup';
 import { getRecentEmoji } from '../../lib/emoji';
 import { usePresence } from '../../lib/presence';
 import { useDismiss } from '../../hooks/useDismiss';
+import { useMenuPosition } from '../../hooks/useMenuPosition';
 import { CheckIcon } from '../room/icons/Icons';
 import '../room/VideoGrid/participant-context-menu.css';
-
-/** Keeps a menu opened at a point inside the window, moving it up or left where it would not fit. */
-function useMenuPosition(x: number, y: number) {
-    const ref = useRef<HTMLDivElement>(null);
-    const [pos, setPos] = useState({ top: y, left: x });
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const { width, height } = el.getBoundingClientRect();
-        setPos({
-            top: Math.max(8, Math.min(y, window.innerHeight - height - 8)),
-            left: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
-        });
-    }, [x, y]);
-    return { ref, style: { position: 'fixed' as const, ...pos } };
-}
 
 /** Right-click (long press) on a chat in the room list: mark it read, and what it tells you about. */
 export function ChatContextMenu({ channel, name, lastMessageId, x, y, onClose }: {

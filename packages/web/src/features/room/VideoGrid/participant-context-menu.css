@@ -5,8 +5,10 @@
     border-radius: var(--ctx-menu-radius);
     box-shadow: var(--shadow-lg);
     min-width: 240px;
+    max-height: calc(100dvh - 16px);
+    overflow-x: hidden;
+    overflow-y: auto;
     z-index: var(--z-menu);
-    overflow: hidden;
     animation: selectFadeIn 100ms ease-out;
 }
 
@@ -124,21 +126,8 @@
     color: var(--color-danger);
 }
 
-/* ─── Phones: a bottom sheet instead of a menu at the finger ───
-   The menus place themselves with inline top/left at the pointer; on a phone that lands
-   under the finger or off screen, so the sheet overrides them and sits within thumb reach. */
+/* ─── Phones: larger touch targets, still opened beside the tap ─── */
 @media (max-width: 640px) {
-    .ctx-menu {
-        top: auto !important;
-        left: calc(8px + env(safe-area-inset-left, 0px)) !important;
-        right: calc(8px + env(safe-area-inset-right, 0px));
-        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-        min-width: 0;
-        max-height: 70dvh;
-        overflow-y: auto;
-        animation: ctxSheetUp 160ms ease-out;
-    }
-
     .ctx-menu-name {
         padding: 14px 16px 10px;
         font-size: 13px;
@@ -149,10 +138,6 @@
         padding: 0 16px;
         font-size: 15px;
     }
-}
-
-@keyframes ctxSheetUp {
-    from { transform: translateY(16px); opacity: 0; }
 }
 
 /* Rooms to move someone to, under "Move to": indented, scrolling past a handful. */

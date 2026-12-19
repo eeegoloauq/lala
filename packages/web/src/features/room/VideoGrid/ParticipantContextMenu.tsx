@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsIcon, RenameIcon, ProfileIcon, OutIcon } from '../icons/Icons';
 import { moveErrorMessage, type MoveTarget } from '../../../lib/moving';
 import { errorMessage } from '../../../lib/errorMessage';
 import { useDismiss } from '../../../hooks/useDismiss';
+import { useMenuPosition } from '../../../hooks/useMenuPosition';
 import './participant-context-menu.css';
 
 export interface AdminActions {
@@ -42,7 +43,7 @@ export interface ParticipantContextMenuProps {
 
 export function ParticipantContextMenu({ name, isRemote, x, y, volume = 50, onVolumeChange, screenVolume, onScreenVolumeChange, screenShareHidden, onToggleScreenShare, admin, onOpenSettings, onRenameRequest, onOpenProfile, onClose }: ParticipantContextMenuProps) {
     const { t } = useTranslation();
-    const ref = useRef<HTMLDivElement>(null);
+    const { ref, style } = useMenuPosition(x, y);
     const [adminError, setAdminError] = useState<string | null>(null);
     const [movesOpen, setMovesOpen] = useState(false);
 
@@ -55,12 +56,6 @@ export function ParticipantContextMenu({ name, isRemote, x, y, volume = 50, onVo
     };
 
     useDismiss(ref, onClose);
-
-    const style: React.CSSProperties = {
-        position: 'fixed',
-        top: Math.min(y, window.innerHeight - 260),
-        left: Math.min(x, window.innerWidth - 240),
-    };
 
     const isMuted = volume === 0;
 

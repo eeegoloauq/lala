@@ -60,18 +60,6 @@
     opacity: 0.85;
 }
 
-/* Soft off = camera/video not enabled (not an error, just inactive) */
-.cb-btn.cb-off-soft {
-    color: var(--text-muted);
-    opacity: 0.6;
-}
-
-.cb-btn.cb-off-soft:hover:not(:disabled) {
-    opacity: 1;
-    background: var(--cb-btn-bg-hover);
-    color: var(--text-primary);
-}
-
 /* Active (screen share, chat) */
 .cb-btn.cb-active {
     background: var(--cb-btn-active-bg);

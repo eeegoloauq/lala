@@ -118,7 +118,7 @@ export function ControlBarView({ mic, cam, screen, audioMuted, onToggleAudio, ch
                 )}
 
                 <button
-                    className={`cb-btn cb-anim-pulse${cam.enabled ? '' : ' cb-off-soft'}`}
+                    className={`cb-btn cb-anim-pulse${cam.enabled ? '' : ' cb-off'}`}
                     onClick={() => cam.toggle()}
                     disabled={cam.pending || !mayCamera}
                     title={!mayCamera ? t('controls.notAllowed') : cam.enabled ? t('controls.cameraOff') : t('controls.cameraOn')}

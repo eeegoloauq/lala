@@ -1,6 +1,7 @@
 /* "Add bot": the picker and the confirmation for a bot that will hear the call. */
 .add-bot-menu {
     width: 260px;
+    max-width: calc(100vw - 16px);
 }
 
 .add-bot-item:disabled {
@@ -112,11 +113,4 @@
     justify-content: center;
     border: 1px dashed var(--border-color);
     border-radius: var(--avatar-radius);
-}
-
-/* Phones: a bottom sheet across the screen, like the other menus. */
-@media (max-width: 640px) {
-    .add-bot-menu {
-        width: auto;
-    }
 }

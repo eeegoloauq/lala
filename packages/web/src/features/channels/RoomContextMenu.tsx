@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../lib/errorMessage';
 import { deleteRoom } from '../../lib/api';
 import { useDismiss } from '../../hooks/useDismiss';
+import { useMenuPosition } from '../../hooks/useMenuPosition';
 import { useCopyInvite } from './useCopyInvite';
 import { LinkIcon } from '../room/icons/Icons';
 // Reuses the same themed .ctx-menu / .ctx-menu-item classes as the participant
@@ -28,7 +29,7 @@ export interface RoomContextMenuProps {
 /** Right-click (long press on touch) menu on a room row: the invite link for everyone, bans and delete for its moderators. */
 export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, permanent, x, y, onOpenBans, onClose }: RoomContextMenuProps) {
     const { t } = useTranslation();
-    const ref = useRef<HTMLDivElement>(null);
+    const { ref, style } = useMenuPosition(x, y);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -44,12 +45,6 @@ export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, pe
         const timer = setTimeout(onClose, 700);
         return () => clearTimeout(timer);
     }, [justCopied, onClose]);
-
-    const style: React.CSSProperties = {
-        position: 'fixed',
-        top: Math.min(y, window.innerHeight - 200),
-        left: Math.min(x, window.innerWidth - 240),
-    };
 
     const handleDeleteClick = async () => {
         if (!confirmDelete) {

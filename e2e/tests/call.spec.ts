@@ -144,6 +144,62 @@ test('on a phone, a tap beside the open sidebar closes it', async ({ browser }) 
     expect(alice.errors).toEqual([]);
 });
 
+test('on a phone, menus open at the tap and drawers open over the chat', async ({ browser }) => {
+    const alice = await enter(browser, 'Alice');
+    const page = alice.page;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createRoom(page, 'Phone menus');
+
+    // The status picker sits above the avatar, not stretched across the screen.
+    await page.getByRole('button', { name: 'Show the room list' }).click();
+    const drawer = page.locator('.sidebar-wrapper');
+    await expect(drawer).toHaveClass(/sidebar-mobile-open/);
+    await page.locator('.sidebar-status-btn').click();
+    const statusMenu = page.locator('.status-menu');
+    await expect(statusMenu).toBeVisible();
+    const statusBox = (await statusMenu.boundingBox())!;
+    const avatar = (await page.locator('.sidebar-status-btn').boundingBox())!;
+    expect(statusBox.width).toBe(240);
+    expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(avatar.y);
+    expect(statusBox.x).toBeGreaterThanOrEqual(8);
+    await page.keyboard.press('Escape');
+    await expect(statusMenu).toBeHidden();
+    await page.locator('.sidebar-close-btn').click();
+    await expect(drawer).not.toHaveClass(/sidebar-mobile-open/);
+
+    // A participant menu opens near the tap, not as a sheet at the bottom of the screen.
+    const tile = page.locator('.p-tile').first();
+    const tileBox = (await tile.boundingBox())!;
+    await tile.click({ button: 'right', position: { x: 12, y: 12 } });
+    const menu = page.locator('.ctx-menu');
+    await expect(menu).toBeVisible();
+    const menuBox = (await menu.boundingBox())!;
+    expect(menuBox.width).toBe(240);
+    expect(Math.abs(menuBox.x - (tileBox.x + 12))).toBeLessThan(3);
+    expect(Math.abs(menuBox.y - (tileBox.y + 12))).toBeLessThan(3);
+    await page.keyboard.press('Escape');
+
+    // The phone chat stays under both drawers, so either opens on top of it.
+    await page.getByRole('button', { name: 'Chat' }).click();
+    await expect(page.getByPlaceholder('Send a message...')).toBeVisible();
+    await page.getByRole('button', { name: 'Show people' }).click();
+    await expect(page.locator('.people-panel')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => {
+        const r = document.querySelector('.people-panel')!.getBoundingClientRect();
+        return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.people-panel');
+    })).toBe(true);
+    await page.locator('.people-close').click();
+    await expect(page.locator('.people-panel')).toBeHidden();
+
+    await page.getByRole('button', { name: 'Show the room list' }).click();
+    await expect(drawer).toHaveClass(/sidebar-mobile-open/);
+    await expect.poll(() => page.evaluate(() => !!document.elementFromPoint(60, 240)?.closest('.sidebar-wrapper'))).toBe(true);
+    await page.locator('.sidebar-close-btn').click();
+    await expect(drawer).not.toHaveClass(/sidebar-mobile-open/);
+
+    expect(alice.errors).toEqual([]);
+});
+
 test('a dropped connection gets back into the call, still muted', async ({ browser }) => {
     test.setTimeout(150_000);
     const alice = await enter(browser, 'Alice');
