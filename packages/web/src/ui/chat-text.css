@@ -82,6 +82,14 @@
     background: color-mix(in srgb, var(--color-warning) 18%, transparent);
 }
 
+/* A mention of someone the server no longer knows: shown, but not a link to a profile. */
+.md-mention-unknown,
+.md-mention-unknown:hover {
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+    cursor: default;
+}
+
 /* Headings sit in a chat: they are larger lines, not page titles (rendered as h3 to h5). */
 .md-heading {
     margin: 6px 0 2px;

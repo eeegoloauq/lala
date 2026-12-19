@@ -108,16 +108,21 @@ function Spoiler({ children }: { children: ReactNode }) {
 function Mention({ identity, isMe }: { identity: string; isMe: boolean }) {
     const { t } = useTranslation();
     const name = usePresence()?.get(identity)?.name;
+    // Someone the server no longer knows (left, or came back as a new device): there is
+    // no name or profile to show, so the mention stays text instead of opening an empty card.
+    if (!name) {
+        return <span className="md-mention md-mention-unknown">@{t('chat.unknownPerson')}</span>;
+    }
     return (
         <button
             type="button"
             className={`md-mention${isMe ? ' md-mention-me' : ''}`}
             onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
-                openProfile({ identity, name: name ?? identity, x: rect.left, y: rect.bottom + 4 });
+                openProfile({ identity, name, x: rect.left, y: rect.bottom + 4 });
             }}
         >
-            @{name ?? t('chat.unknownPerson')}
+            @{name}
         </button>
     );
 }

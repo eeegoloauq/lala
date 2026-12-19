@@ -111,6 +111,23 @@ test('text chats: a message with a picture reaches others, admins pin, deletes r
     expect(admin.errors).toEqual([]);
 });
 
+test('a mention of someone the server no longer knows is plain text, with no empty profile', async ({ browser }) => {
+    const alice = await enter(browser, 'Alice');
+    await alice.page.getByRole('button', { name: 'general' }).click();
+    const box = alice.page.getByPlaceholder('Message #general');
+    await box.fill('mystery <@1a340f9b738e73b92a6e2be2df636973ec5e>');
+    await box.press('Enter');
+
+    const message = alice.page.locator('.tc-msg', { hasText: 'mystery' });
+    const mention = message.locator('.md-mention-unknown');
+    await expect(mention).toHaveText('@unknown', { timeout: 10_000 });
+    await expect(message.locator('button.md-mention')).toHaveCount(0);
+    // There is no profile to open: clicking does not show a card with the raw identity.
+    await mention.click();
+    await expect(alice.page.locator('.profile-card')).toHaveCount(0);
+    expect(alice.errors).toEqual([]);
+});
+
 test('text chat files: the server names the type, and only pictures and media show inline', async ({ browser }) => {
     const alice = await enter(browser, 'Alice');
     const deviceId = await device(alice.page);
