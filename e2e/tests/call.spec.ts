@@ -150,6 +150,16 @@ test('on a phone, menus open at the tap and drawers open over the chat', async (
     await page.setViewportSize({ width: 390, height: 844 });
     await createRoom(page, 'Phone menus');
 
+    // A camera that is off is not an error: the button looks like the other neutral buttons,
+    // without the red mute styling or dimming.
+    const camera = page.getByRole('button', { name: 'Turn on camera' });
+    await expect(camera).not.toHaveClass(/cb-off/);
+    const buttonStyle = (locator: typeof camera) => locator.evaluate(el => {
+        const s = getComputedStyle(el);
+        return { color: s.color, background: s.backgroundColor, opacity: s.opacity };
+    });
+    expect(await buttonStyle(camera)).toEqual(await buttonStyle(page.getByRole('button', { name: 'Chat' })));
+
     // The status picker sits above the avatar, not stretched across the screen.
     await page.getByRole('button', { name: 'Show the room list' }).click();
     const drawer = page.locator('.sidebar-wrapper');
