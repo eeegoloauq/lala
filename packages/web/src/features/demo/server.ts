@@ -2,7 +2,7 @@
  * In-page API for the demo build (`npm run build:demo`). Mirrors packages/api routes and
  * error codes so the client runs unchanged. Never bundled into regular builds (IS_DEMO).
  */
-import type { AccessStatus, AddedBot, Me, PresenceChoice, PresencePerson, PresenceProfile, PresenceStatus, RoomBan, RoomBot, RoomInfo, ServerBan, TokenResponse } from '../../lib/types';
+import type { AccessStatus, AddedBot, Me, PresenceBot, PresenceChoice, PresencePerson, PresenceProfile, PresenceStatus, RoomBan, RoomBot, RoomInfo, ServerBan, TokenResponse } from '../../lib/types';
 import { shownStatus } from '../../lib/presence';
 import { setDemoAvatars } from '../../lib/avatarUtils';
 import { deriveRoomKeys } from '../../lib/roomKeys';
@@ -47,7 +47,7 @@ const DICE_BOT: Person = {
         status: 'Ready to roll',
         commands: [
             { name: '!roll', description: 'dice such as 2d6' },
-            { name: '!leave', description: 'remove Dice from this room' },
+            { name: '!leave', description: 'remove Dice from this room', scope: 'room' },
         ],
         speaks: false,
         chats: true,
@@ -240,6 +240,19 @@ function describePresence(): PresencePerson[] {
     ];
 }
 
+function describeBots(): PresenceBot[] {
+    return [DICE_BOT, RADIO].map(p => ({
+        identity: p.identity,
+        name: p.name,
+        avatar: demoAvatar(p.identity) ? 'demo' : undefined,
+        online: true,
+        status: p.bot?.status ?? '',
+        commands: p.bot?.commands ?? [],
+        rights: { speak: !!p.bot?.speaks, chat: !!p.bot?.chats, listen: !!p.bot?.listens },
+        chats: ['general'],
+    }));
+}
+
 function describe(r: DemoRoom): RoomInfo {
     return {
         id: r.id,
@@ -291,7 +304,7 @@ export async function handle(path: string, init: RequestInit = {}): Promise<Resp
         myAvatarVersion = undefined;
         return new Response(null, { status: 204 });
     }
-    if (path === '/presence' && method === 'GET') return json(200, { people: describePresence() });
+    if (path === '/presence' && method === 'GET') return json(200, { people: describePresence(), bots: describeBots() });
     if (path === '/presence' && method === 'PUT') {
         mine = { status: body.status as PresenceChoice, idle: !!body.idle, name: String(body.name ?? '').slice(0, 50) || 'You' };
         const sent = (body.profile ?? {}) as PresenceProfile;
@@ -335,6 +348,7 @@ function roomBots(roomId: string, key: string | undefined, method: string): Resp
             listens: false,
             online: true,
             added: r.added.some(a => a.identity === DICE_BOT.identity),
+            status: DICE_BOT.bot?.status,
         }];
         return json(200, { bots });
     }
