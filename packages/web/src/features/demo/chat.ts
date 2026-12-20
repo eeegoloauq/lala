@@ -49,7 +49,7 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
     const first = message(
         'general',
         byName('Bruno'),
-        'A few quick tips:\n- Noise suppression (`RNNoise`) is in **Settings → Audio**\n- Text-to-speech can read call chat aloud (**Settings → Chat**)\n- Password rooms are end-to-end encrypted — keys stay on your device',
+        'A few quick tips:\n- Noise suppression (`RNNoise`) is in **Settings → Audio**\n- Text-to-speech can read call chat aloud (**Settings → Chat**)\n- Password rooms are end-to-end encrypted',
         now - 180 * 60_000,
         { pinned: true, reactions: { '👍': [byName('Sasha').identity, byName('Kofi').identity] } },
     );
