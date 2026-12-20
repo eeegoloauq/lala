@@ -95,9 +95,10 @@
 
 @media (max-width: 640px) {
   .cp-panel.cp-overlay {
+    position: fixed;
     inset: 0 !important;
     width: 100% !important;
-    height: 100% !important;
+    height: var(--app-height, 100%) !important;
     border-radius: 0;
     border: none;
     background: var(--bg-primary);
@@ -105,11 +106,12 @@
   }
 
   .cp-panel.cp-overlay .cp-header {
-    padding: 8px 12px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
   }
 
   .cp-close,
-  .cp-back {
+  .cp-back,
+  .cp-lightbox-btn {
     width: 44px;
     height: 44px;
     font-size: 18px;
