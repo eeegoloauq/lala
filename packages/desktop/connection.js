@@ -98,11 +98,6 @@ function updateServerLabel(url, label) {
     }
 }
 
-function serverInitial(server) {
-    const source = (server.label || server.url || '?').trim();
-    return source.charAt(0) || '?';
-}
-
 // ─── Health check (via IPC to bypass CORS) ─────────────
 const pingCache = new Map(); // url → { ms: number|null, time: number }
 const pingInFlight = new Map(); // url → Promise<number|null>
@@ -135,7 +130,7 @@ async function pingServer(url, useCache = false) {
 async function connectTo(url) {
     connectBtn.disabled = true;
     connectBtn.textContent = t('connecting');
-    mainLogo.classList.add('logo--connecting');
+    mainLogo.classList.add('brand-icon--loading');
     errorMsg.textContent = '';
 
     const ping = await pingServer(url);
@@ -143,7 +138,7 @@ async function connectTo(url) {
         errorMsg.textContent = t('connectionFailed');
         connectBtn.disabled = false;
         connectBtn.textContent = t('connect');
-        mainLogo.classList.remove('logo--connecting');
+        mainLogo.classList.remove('brand-icon--loading');
         return;
     }
 
@@ -196,18 +191,13 @@ function renderServers(options = {}) {
     }
 
     serversSection.style.display = 'block';
-    divider.style.display = 'flex';
+    divider.style.display = 'block';
     autoConnectToggle.style.display = 'flex';
     serverList.innerHTML = '';
 
     servers.forEach(server => {
         const card = document.createElement('div');
         card.className = 'server-card';
-
-        const avatar = document.createElement('div');
-        avatar.className = 'server-card-avatar';
-        avatar.setAttribute('aria-hidden', 'true');
-        avatar.textContent = serverInitial(server);
 
         const info = document.createElement('div');
         info.className = 'server-card-info';
@@ -277,7 +267,6 @@ function renderServers(options = {}) {
         actions.appendChild(editBtn);
         actions.appendChild(removeBtn);
 
-        card.appendChild(avatar);
         card.appendChild(info);
         card.appendChild(status);
         card.appendChild(actions);
@@ -310,36 +299,13 @@ if (window.electronAPI?.onLoadUrlError) {
         errorMsg.textContent = error.message || t('connectionFailed');
         connectBtn.disabled = false;
         connectBtn.textContent = t('connect');
-        mainLogo.classList.remove('logo--connecting');
+        mainLogo.classList.remove('brand-icon--loading');
     });
 }
 
 // ─── Auto-connect ────────────────────────────────────────────
 let autoConnecting = false;
-let autoConnectCancelled = false;
 const AUTO_CONNECT_KEY = 'lala_no_auto_connect';
-
-// Renders a translated status template with {{host}}, {{attempt}}, {{total}} via DOM
-// construction instead of innerHTML so host is never interpreted as HTML.
-function renderSplashTemplate(key, vars) {
-    const el = document.getElementById('splashStatus');
-    el.textContent = '';
-    let template = t(key);
-    for (const [name, value] of Object.entries(vars)) {
-        if (name !== 'host') template = template.replace(`{{${name}}}`, String(value));
-    }
-    const PLACEHOLDER = '{{host}}';
-    const idx = template.indexOf(PLACEHOLDER);
-    if (idx === -1) {
-        el.textContent = template;
-        return;
-    }
-    el.appendChild(document.createTextNode(template.slice(0, idx)));
-    const strong = document.createElement('strong');
-    strong.textContent = vars.host;
-    el.appendChild(strong);
-    el.appendChild(document.createTextNode(template.slice(idx + PLACEHOLDER.length)));
-}
 
 function showConnectionScreen(message) {
     autoConnecting = false;
@@ -351,20 +317,8 @@ function showConnectionScreen(message) {
 
 function showAutoConnect(url) {
     autoConnecting = true;
-    autoConnectCancelled = false;
-    const host = (() => { try { return new URL(url).host; } catch { return url.replace(/[<>&"']/g, ''); } })();
-
     document.getElementById('mainContainer').style.display = 'none';
-    const splash = document.getElementById('splashScreen');
-    splash.style.display = 'flex';
-    renderSplashTemplate('connectingTo', { host });
-
-    const cancelBtn = document.getElementById('splashCancelBtn');
-    cancelBtn.textContent = t('cancel');
-    cancelBtn.onclick = () => {
-        autoConnectCancelled = true;
-        showConnectionScreen();
-    };
+    document.getElementById('splashScreen').style.display = 'flex';
 
     saveServer(url);
     connectBtn.disabled = true;
@@ -373,10 +327,8 @@ function showAutoConnect(url) {
 
 // ─── Apply translations ──────────────────────────────────────
 function applyTranslations() {
-    document.getElementById('subtitleText').textContent = t('subtitle');
     connectBtn.textContent = t('connect');
     document.getElementById('serversHeader').textContent = t('savedServers');
-    document.getElementById('addServerDividerText').textContent = t('addNewServer');
     document.getElementById('noAutoConnectLabel').textContent = t('noAutoConnect');
 }
 

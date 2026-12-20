@@ -10,22 +10,19 @@
     <style>
         :root {
             --bg: #1e2024;
-            --bg-deep: #18191c;
+            --bg-row: #18191c;
             --surface: #24262b;
             --surface-hover: #2c2f36;
             --surface-active: #353942;
             --text: #eceef1;
             --text-secondary: #b7bcc4;
             --text-muted: #8b909a;
-            --border: rgba(255, 255, 255, 0.08);
-            --border-strong: rgba(255, 255, 255, 0.14);
+            --border: rgba(255, 255, 255, 0.07);
             --accent: #5865f2;
             --accent-hover: #4752c4;
-            --accent-glow: rgba(88, 101, 242, 0.25);
             --success: #43b581;
             --danger: #f04747;
             --radius: 8px;
-            --radius-lg: 12px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -44,203 +41,102 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* ─── Splash (single seamless startup view) ─── */
+        /* ─── Splash: icon only ─── */
         .splash {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            padding: 24px;
-            animation: fade-in 0.18s ease-out;
-        }
-
-        .splash-mark {
-            position: relative;
-            width: 84px;
-            height: 84px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 20px;
         }
 
-        .splash-ring {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            border: 2px solid rgba(255, 255, 255, 0.06);
-            border-top-color: var(--accent);
-            animation: spin 1.05s linear infinite;
+        .splash-icon {
+            width: 72px;
+            height: 72px;
+            animation: lala-spin 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
         }
 
-        .splash-logo {
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            display: block;
-            animation: logo-breathe 2s ease-in-out infinite;
+        @keyframes lala-spin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(0.94); }
+            100% { transform: rotate(360deg) scale(1); }
         }
 
-        .splash-title {
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            margin-bottom: 6px;
-        }
-
-        .splash-status {
-            color: var(--text-muted);
-            font-size: 13px;
-            min-height: 20px;
-            max-width: 340px;
-            line-height: 1.4;
-        }
-
-        .splash-status strong {
-            color: var(--text-secondary);
-            font-weight: 600;
-        }
-
-        .splash-cancel {
-            margin-top: 20px;
-            background: transparent;
-            color: var(--text-secondary);
-            border: 1px solid var(--border-strong);
-            padding: 7px 20px;
-            border-radius: var(--radius);
-            font-size: 13px;
-            font-weight: 500;
-            font-family: inherit;
-            cursor: pointer;
-            transition: background 0.15s, color 0.15s, border-color 0.15s;
-            -webkit-app-region: no-drag;
-        }
-
-        .splash-cancel:hover {
-            background: var(--surface-hover);
-            color: var(--text);
-            border-color: rgba(255, 255, 255, 0.22);
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        @keyframes logo-breathe {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(0.95); opacity: 0.88; }
-        }
-
-        @keyframes fade-in {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* ─── Connection card ─── */
+        /* ─── Server picker ─── */
         .container {
             background: var(--surface);
-            padding: 32px;
-            border-radius: var(--radius-lg);
+            padding: 28px;
+            border-radius: 12px;
             border: 1px solid var(--border);
             width: 100%;
-            max-width: 420px;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
-            position: relative;
-            animation: fade-in 0.18s ease-out;
+            max-width: 396px;
+            -webkit-app-region: no-drag;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 14px;
-            margin-bottom: 24px;
+            gap: 12px;
+            margin-bottom: 22px;
         }
 
-        .logo {
-            width: 44px;
-            height: 44px;
-            display: block;
-            border-radius: 12px;
+        .brand-icon {
+            width: 36px;
+            height: 36px;
             flex-shrink: 0;
         }
 
-        .logo--connecting {
-            animation: logo-breathe 1.5s ease-in-out infinite;
+        .brand-icon--loading {
+            animation: lala-spin 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
         }
 
-        .brand-text h1 {
-            font-size: 20px;
+        .brand-title {
+            font-size: 18px;
             font-weight: 700;
             letter-spacing: -0.02em;
             line-height: 1.2;
         }
 
-        .subtitle {
-            color: var(--text-muted);
-            font-size: 13px;
-            margin-top: 2px;
+        .servers {
+            margin-bottom: 18px;
         }
-
-        /* Saved servers */
-        .servers { margin-bottom: 20px; }
 
         .servers-header {
             font-size: 11px;
             font-weight: 600;
             color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             margin-bottom: 8px;
         }
 
         .server-list {
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            -webkit-app-region: no-drag;
-            max-height: 224px;
+            gap: 4px;
+            max-height: 220px;
             overflow-y: auto;
         }
 
         .server-card {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             padding: 10px 12px;
             border-radius: var(--radius);
-            background: var(--bg-deep);
-            border: 1px solid var(--border);
+            background: var(--bg-row);
+            border: 1px solid transparent;
             color: var(--text);
-            font-family: inherit;
             cursor: pointer;
-            text-align: left;
-            transition: background 0.15s, border-color 0.15s;
+            transition: background 0.12s, border-color 0.12s;
             width: 100%;
         }
 
         .server-card:hover {
             background: var(--surface-hover);
-            border-color: var(--accent);
-        }
-
-        .server-card-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            background: var(--surface-active);
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            font-weight: 700;
-            text-transform: uppercase;
-            flex-shrink: 0;
+            border-color: var(--border);
         }
 
         .server-card-info {
             flex: 1;
-            overflow: hidden;
             min-width: 0;
         }
 
@@ -276,15 +172,16 @@
         .server-card-status {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             flex-shrink: 0;
+            margin-left: auto;
         }
 
         .server-card-ping {
             font-size: 11px;
             color: var(--text-muted);
-            white-space: nowrap;
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         .server-card-dot {
@@ -293,22 +190,21 @@
             border-radius: 50%;
             background: var(--text-muted);
             flex-shrink: 0;
-            transition: background 0.25s;
         }
 
         .server-card-dot--online { background: var(--success); }
         .server-card-dot--offline { background: var(--danger); }
 
         .server-card-actions {
-            display: flex;
+            display: none;
             align-items: center;
             gap: 2px;
-            opacity: 0;
-            transition: opacity 0.15s;
+            flex-shrink: 0;
+            margin-left: auto;
         }
 
-        .server-card:hover .server-card-actions,
-        .server-card:focus-within .server-card-actions { opacity: 1; }
+        .server-card:hover .server-card-status { display: none; }
+        .server-card:hover .server-card-actions { display: flex; }
 
         .server-card-btn {
             background: none;
@@ -316,10 +212,8 @@
             color: var(--text-muted);
             font-size: 14px;
             cursor: pointer;
-            padding: 4px 5px;
+            padding: 4px 6px;
             border-radius: 4px;
-            transition: color 0.15s, background 0.15s;
-            -webkit-app-region: no-drag;
             line-height: 1;
         }
 
@@ -332,58 +226,33 @@
             color: var(--danger);
         }
 
-        /* Divider */
         .divider {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 18px 0 14px;
-        }
-
-        .divider::before, .divider::after {
-            content: '';
-            flex: 1;
             height: 1px;
             background: var(--border);
+            margin: 16px 0;
         }
 
-        .divider-text {
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            white-space: nowrap;
-        }
-
-        /* Form */
         form {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            -webkit-app-region: no-drag;
-        }
-
-        .input-group {
-            position: relative;
+            gap: 8px;
         }
 
         input[type="url"] {
             width: 100%;
-            background: var(--bg-deep);
+            background: var(--bg-row);
             border: 1px solid var(--border);
             color: var(--text);
-            padding: 11px 14px;
+            padding: 10px 12px;
             border-radius: var(--radius);
             font-size: 14px;
             font-family: inherit;
             outline: none;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: border-color 0.12s;
         }
 
         input[type="url"]:focus {
             border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--accent-glow);
         }
 
         input::placeholder { color: var(--text-muted); }
@@ -392,32 +261,31 @@
             background: var(--accent);
             color: #fff;
             border: none;
-            padding: 11px 16px;
+            padding: 10px 14px;
             border-radius: var(--radius);
             font-size: 14px;
             font-weight: 600;
             font-family: inherit;
             cursor: pointer;
-            transition: background 0.15s, transform 0.1s;
+            transition: background 0.12s;
         }
 
         .btn-connect:hover { background: var(--accent-hover); }
-        .btn-connect:active { transform: scale(0.99); }
-        .btn-connect:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-connect:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .error-msg {
             color: var(--danger);
             font-size: 12px;
-            text-align: center;
             min-height: 16px;
         }
 
-        /* Footer */
+        .error-msg:empty { display: none; }
+
         .footer-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-top: 12px;
+            margin-top: 14px;
             gap: 12px;
         }
 
@@ -428,12 +296,9 @@
             font-size: 12px;
             color: var(--text-muted);
             cursor: pointer;
-            -webkit-app-region: no-drag;
         }
 
-        .auto-connect-toggle input {
-            accent-color: var(--accent);
-        }
+        .auto-connect-toggle input { accent-color: var(--accent); }
 
         .version {
             font-size: 11px;
@@ -442,9 +307,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .splash-ring, .splash-logo, .logo--connecting, .splash, .container {
-                animation: none;
-            }
+            .splash-icon, .brand-icon--loading { animation: none; }
         }
     </style>
 </head>
@@ -452,28 +315,19 @@
 <body>
     <div class="container" id="mainContainer" style="display:none">
         <div class="brand">
-            <img class="logo" id="mainLogo" src="build/icons/64x64.png" alt="Lala" />
-            <div class="brand-text">
-                <h1>Lala</h1>
-                <p class="subtitle" id="subtitleText"></p>
-            </div>
+            <img class="brand-icon" id="mainLogo" src="build/icons/64x64.png" alt="" />
+            <h1 class="brand-title">Lala</h1>
         </div>
 
-        <!-- Saved servers section (shown above input when servers exist) -->
         <div class="servers" id="serversSection" style="display:none">
             <div class="servers-header" id="serversHeader"></div>
             <div class="server-list" id="serverList"></div>
         </div>
 
-        <!-- Divider (shown when servers exist) -->
-        <div class="divider" id="addServerDivider" style="display:none">
-            <span class="divider-text" id="addServerDividerText"></span>
-        </div>
+        <div class="divider" id="addServerDivider" style="display:none"></div>
 
         <form id="connectForm">
-            <div class="input-group">
-                <input type="url" id="urlInput" placeholder="https://lala.example.com" required autocomplete="url" autofocus />
-            </div>
+            <input type="url" id="urlInput" placeholder="https://lala.example.com" required autocomplete="url" autofocus />
             <button type="submit" class="btn-connect" id="connectBtn"></button>
             <div class="error-msg" id="errorMsg" role="alert"></div>
         </form>
@@ -487,15 +341,8 @@
         </div>
     </div>
 
-    <!-- Splash screen shown during auto-connect -->
-    <div class="splash" id="splashScreen" style="display:none">
-        <div class="splash-mark" aria-hidden="true">
-            <div class="splash-ring"></div>
-            <img class="splash-logo" id="splashLogo" src="build/icons/64x64.png" alt="Lala" />
-        </div>
-        <h1 class="splash-title">Lala</h1>
-        <div class="splash-status" id="splashStatus" role="status"></div>
-        <button type="button" class="splash-cancel" id="splashCancelBtn"></button>
+    <div class="splash" id="splashScreen" style="display:none" aria-label="Loading">
+        <img class="splash-icon" src="build/icons/64x64.png" alt="Lala" />
     </div>
 
     <script src="connection.js"></script>
