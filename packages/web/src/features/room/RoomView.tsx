@@ -399,7 +399,9 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
             scheduleRejoin();
             return;
         }
-        if (settingsRef.current.soundJoinLeave) playLeaveSound();
+        // Let the browser finish tearing down the mic/WebRTC stream before playing the
+        // leave chime, avoiding Firefox/cubeb crackle/hiss on simultaneous close.
+        if (settingsRef.current.soundJoinLeave) window.setTimeout(playLeaveSound, 250);
         onLeave();
     };
 
