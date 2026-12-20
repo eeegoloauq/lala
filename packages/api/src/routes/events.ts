@@ -49,6 +49,27 @@ export function createEventsRouter(): Router {
         activeSseConnections++;
         connectionsByIp.set(ip, ipConnections + 1);
 
+        let closed = false;
+        let opened = false;
+        let ping: ReturnType<typeof setInterval> | undefined;
+        const cleanup = () => {
+            if (closed) return;
+            closed = true;
+            activeSseConnections = Math.max(0, activeSseConnections - 1);
+            const remaining = (connectionsByIp.get(ip) ?? 1) - 1;
+            if (remaining <= 0) {
+                connectionsByIp.delete(ip);
+            } else {
+                connectionsByIp.set(ip, remaining);
+            }
+            if (ping) clearInterval(ping);
+            removeSseClient(res);
+            if (opened && identity) streamClosed(identity);
+        };
+
+        res.on('close', cleanup);
+        res.on('error', cleanup);
+
         res.setHeader('Content-Type', 'text/event-stream');
         res.setHeader('Cache-Control', 'no-cache');
         res.setHeader('Connection', 'keep-alive');
@@ -56,27 +77,35 @@ export function createEventsRouter(): Router {
         res.setHeader('X-Accel-Buffering', 'no');
         res.flushHeaders();
 
-        // Confirm connection to client
-        res.write('event: connected\ndata: {}\n\n');
+        if (res.writableEnded || res.destroyed) {
+            cleanup();
+            return;
+        }
 
-        addSseClient(res, identity ?? undefined, ip);
+        try {
+            // Confirm connection to client
+            res.write('event: connected\ndata: {}\n\n');
+        } catch {
+            cleanup();
+            return;
+        }
+
+        opened = true;
+        addSseClient(res, identity ?? undefined, ip, cleanup);
         if (identity) streamOpened(identity).catch((err) => console.error('[presence] marking a stream online failed:', err));
 
         // Keep-alive ping every 30s to prevent proxy/load-balancer timeouts
-        const ping = setInterval(() => res.write(': ping\n\n'), 30_000);
-
-        req.on('close', () => {
-            activeSseConnections--;
-            const remaining = (connectionsByIp.get(ip) ?? 1) - 1;
-            if (remaining <= 0) {
-                connectionsByIp.delete(ip);
-            } else {
-                connectionsByIp.set(ip, remaining);
+        ping = setInterval(() => {
+            if (res.writableEnded || res.destroyed) {
+                cleanup();
+                return;
             }
-            clearInterval(ping);
-            removeSseClient(res);
-            if (identity) streamClosed(identity);
-        });
+            try {
+                res.write(': ping\n\n');
+            } catch {
+                cleanup();
+            }
+        }, 30_000);
     });
 
     return router;

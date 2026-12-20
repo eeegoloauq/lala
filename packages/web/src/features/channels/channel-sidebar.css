@@ -79,8 +79,8 @@
 .active-call-bar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
+    gap: 4px;
+    padding: 8px 8px;
     border-top: 1px solid var(--border-color);
     background: color-mix(in srgb, var(--bg-secondary) 88%, var(--bg-sidebar));
 }
@@ -91,8 +91,8 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: 2px 4px;
-    margin: -2px -4px;
+    padding: 2px 3px;
+    margin: -2px -3px;
     border: none;
     border-radius: 6px;
     background: none;
@@ -109,7 +109,7 @@
 .active-call-status {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
     font-size: 11px;
     font-weight: 700;
@@ -121,16 +121,59 @@
     color: var(--color-warning);
 }
 
-.active-call-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: currentColor;
+.active-call-signal-btn {
+    width: 22px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
     flex-shrink: 0;
+    transition: background var(--transition-fast);
 }
 
-.active-call-connecting .active-call-dot,
-.active-call-reconnecting .active-call-dot {
+.active-call-signal-btn:hover,
+.active-call-signal-btn.open {
+    background: var(--bg-hover);
+}
+
+.active-call-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 13px;
+}
+
+.active-call-bar-line {
+    width: 3px;
+    border-radius: 1.5px;
+    background: color-mix(in srgb, var(--text-muted) 40%, transparent);
+    transition: background var(--transition-fast);
+}
+
+.active-call-bar-line:nth-child(1) { height: 5px; }
+.active-call-bar-line:nth-child(2) { height: 9px; }
+.active-call-bar-line:nth-child(3) { height: 13px; }
+
+.active-call-bars.is-excellent .active-call-bar-line {
+    background: var(--color-success);
+}
+
+.active-call-bars.is-good .active-call-bar-line:nth-child(1),
+.active-call-bars.is-good .active-call-bar-line:nth-child(2) {
+    background: var(--color-warning);
+}
+
+.active-call-bars.is-poor .active-call-bar-line:nth-child(1) {
+    background: var(--color-danger);
+}
+
+.active-call-bars.is-pending .active-call-bar-line {
+    background: var(--color-warning);
     animation: active-call-pulse 1.2s ease-in-out infinite;
 }
 
@@ -159,16 +202,101 @@
     white-space: nowrap;
 }
 
+/* ─── Call Stats Popover ─── */
+.call-stats-popover {
+    position: fixed;
+    padding: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-lg);
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.call-stats-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.call-stats-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.call-stats-status {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.call-stats-e2ee {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.call-stats-room {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.call-stats-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.call-stats-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+}
+
+.call-stats-label {
+    color: var(--text-muted);
+}
+
+.call-stats-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.call-stats-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: 2px 0;
+}
+
+.call-stats-popover .tone-good { color: var(--color-success); }
+.call-stats-popover .tone-warn { color: var(--color-warning); }
+.call-stats-popover .tone-bad { color: var(--color-danger); }
+.call-stats-popover .tone-muted { color: var(--text-muted); }
+
 .active-call-actions {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 1px;
     flex-shrink: 0;
 }
 
 .active-call-btn {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -201,6 +329,7 @@
 }
 
 @media (pointer: coarse) {
+    .active-call-signal-btn,
     .active-call-btn {
         width: 36px;
         height: 36px;
@@ -498,7 +627,15 @@
     color: var(--color-danger);
 }
 
-/* ─── Reconnecting spinner ─── */
+/* ─── Reconnecting indicator (non-shifting overlay over the room list) ─── */
+.sidebar-list-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
 .sidebar-reconnecting {
     display: flex;
     align-items: center;
@@ -509,18 +646,31 @@
 }
 
 .sidebar-reconnecting-banner {
-    padding: 6px 16px;
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    padding: 5px 12px;
     font-size: 12px;
-    margin-bottom: 4px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    box-shadow: var(--shadow-md, 0 4px 14px rgba(0, 0, 0, 0.28));
+    pointer-events: none;
+    z-index: 2;
 }
 
 .sidebar-reconnecting-spinner {
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--text-muted);
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--color-warning);
     border-top-color: transparent;
     border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+    animation: spin 0.9s linear infinite;
     flex-shrink: 0;
 }
 

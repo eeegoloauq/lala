@@ -1,12 +1,26 @@
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoomInfo } from '../../lib/types';
 import { useCallSession } from '../../lib/roomStatusStore';
+import type { CallQuality } from '../../lib/callStats';
 import { LockIcon, MicIcon, MicOffIcon, PhoneOffIcon, SpeakerIcon, SpeakerOffIcon } from '../room/icons/Icons';
+import { CallStatsPopover } from './CallStatsPopover';
 
 interface ActiveCallBarProps {
     roomId: string;
     room: RoomInfo | undefined;
     onReturnToCall: () => void;
+}
+
+function SignalBars({ status, quality }: { status: 'connecting' | 'connected' | 'reconnecting'; quality: CallQuality | null }) {
+    const state = status !== 'connected' ? 'pending' : (quality ?? 'excellent');
+    return (
+        <span className={`active-call-bars is-${state}`} aria-hidden="true">
+            <span className="active-call-bar-line" />
+            <span className="active-call-bar-line" />
+            <span className="active-call-bar-line" />
+        </span>
+    );
 }
 
 /** Compact call bar above the sidebar profile footer while connected to a room. */
@@ -15,6 +29,9 @@ export function ActiveCallBar({ roomId, room, onReturnToCall }: ActiveCallBarPro
     const session = useCallSession();
     const active = session?.roomId === roomId ? session : null;
     const status = active?.status ?? 'connecting';
+    const quality = active?.quality ?? null;
+    const [statsAnchor, setStatsAnchor] = useState<DOMRect | null>(null);
+    const closeStats = useCallback(() => setStatsAnchor(null), []);
     const statusLabel = status === 'connected'
         ? t('activeCall.connected')
         : status === 'reconnecting'
@@ -26,12 +43,26 @@ export function ActiveCallBar({ roomId, room, onReturnToCall }: ActiveCallBarPro
         <div className={`active-call-bar active-call-${status}`} role="region" aria-label={t('activeCall.label', { name: roomName })}>
             <button
                 type="button"
+                className={`active-call-signal-btn${statsAnchor ? ' open' : ''}`}
+                onClick={(e) => {
+                    const rect = e.currentTarget.closest('.active-call-bar')?.getBoundingClientRect()
+                        ?? e.currentTarget.getBoundingClientRect();
+                    setStatsAnchor(prev => (prev ? null : rect));
+                }}
+                title={t('activeCall.statsTitle')}
+                aria-label={t('activeCall.statsTitle')}
+                aria-haspopup="dialog"
+                aria-expanded={!!statsAnchor}
+            >
+                <SignalBars status={status} quality={quality} />
+            </button>
+            <button
+                type="button"
                 className="active-call-info"
                 onClick={onReturnToCall}
                 title={t('activeCall.return')}
             >
                 <span className="active-call-status">
-                    <span className="active-call-dot" aria-hidden />
                     <span className="active-call-status-text">{statusLabel}</span>
                     {room?.passwordSalt && <LockIcon size={11} strokeWidth={2.4} className="active-call-lock" />}
                 </span>
@@ -75,6 +106,17 @@ export function ActiveCallBar({ roomId, room, onReturnToCall }: ActiveCallBarPro
                     </button>
                 )}
             </div>
+            {statsAnchor && (
+                <CallStatsPopover
+                    roomName={roomName}
+                    status={status}
+                    quality={quality}
+                    encrypted={!!room?.passwordSalt}
+                    getStats={active?.getStats}
+                    anchor={statsAnchor}
+                    onClose={closeStats}
+                />
+            )}
         </div>
     );
 }

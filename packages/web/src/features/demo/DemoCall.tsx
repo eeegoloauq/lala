@@ -189,6 +189,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
         setCallSession({
             roomId,
             status: 'connected',
+            quality: 'excellent',
             micEnabled: micOn,
             micPending: mic.pending,
             mayTalk: true,

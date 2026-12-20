@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { BotDetails } from './bots';
+import type { CallQuality, CallStats } from './callStats';
 import { createStore } from './store';
 import { clearPendingBots } from './pendingBots';
 import { floorAction } from './floor';
@@ -41,6 +42,8 @@ const chatDraftStore = createStore<string | null>(null);
 export interface CallSession {
     roomId: string;
     status: 'connecting' | 'connected' | 'reconnecting';
+    quality?: CallQuality | null;
+    getStats?: () => Promise<CallStats | null>;
     micEnabled: boolean;
     micPending: boolean;
     mayTalk: boolean;

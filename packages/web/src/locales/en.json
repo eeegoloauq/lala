@@ -97,7 +97,13 @@
   "activeCall": {
     "label": "Active call in {{name}}",
     "connected": "Voice connected",
-    "return": "Return to call"
+    "return": "Return to call",
+    "statsTitle": "Connection details",
+    "ping": "Ping",
+    "loss": "Packet loss",
+    "jitter": "Jitter",
+    "upload": "Upload",
+    "download": "Download"
   },
   "ctx": {
     "unmute": "Unmute",

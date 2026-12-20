@@ -32,19 +32,26 @@
     margin-left: auto;
 }
 
-/* ─── Reconnecting Banner ─── */
+/* ─── Reconnecting Banner (overlay so the stage never shifts) ─── */
 .reconnecting-banner {
+    position: absolute;
+    left: 50%;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%);
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 8px;
-    padding: 6px 16px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 13px;
+    padding: 6px 14px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px;
     font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
     z-index: var(--z-call-notice);
-    flex-shrink: 0;
 }
 
 @keyframes reconnecting-spin {
@@ -52,6 +59,7 @@
 }
 
 .reconnecting-spinner {
+    color: var(--color-warning);
     animation: reconnecting-spin 1s linear infinite;
 }
 

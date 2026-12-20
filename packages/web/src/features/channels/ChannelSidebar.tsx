@@ -261,6 +261,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             </div>
 
             {/* Channel List */}
+            <div className="sidebar-list-wrap">
             <div
                 className="sidebar-section"
                 style={{ flex: 1, overflowY: 'auto' }}
@@ -287,18 +288,11 @@ export const ChannelSidebar = memo(function ChannelSidebar({
 
                 {rooms.length === 0 && visibleTemplates.length === 0 && (
                     roomsError
-                        ? <div className="sidebar-reconnecting">
+                        ? <div className="sidebar-reconnecting" role="status">
                             <div className="sidebar-reconnecting-spinner" />
                             <span>{t('sidebar.reconnecting')}</span>
                         </div>
                         : <div className="sidebar-empty">{t('sidebar.noChannels')}</div>
-                )}
-
-                {roomsError && (rooms.length > 0 || visibleTemplates.length > 0) && (
-                    <div className="sidebar-reconnecting sidebar-reconnecting-banner">
-                        <div className="sidebar-reconnecting-spinner" />
-                        <span>{t('sidebar.reconnecting')}</span>
-                    </div>
                 )}
 
                 {rooms.map((room) => (
@@ -430,6 +424,13 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                     </div>
                 )}
                 </>)}
+            </div>
+            {!gated && roomsError && (rooms.length > 0 || visibleTemplates.length > 0) && (
+                <div className="sidebar-reconnecting sidebar-reconnecting-banner" role="status">
+                    <div className="sidebar-reconnecting-spinner" />
+                    <span>{t('sidebar.reconnecting')}</span>
+                </div>
+            )}
             </div>
 
             {/* Active call bar (shown while connected to a room) */}

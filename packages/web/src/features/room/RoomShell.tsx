@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import type { TransitionEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTracks, RoomAudioRenderer, useLocalParticipant, useLocalParticipantPermissions, useRoomContext, useParticipants, useConnectionState } from '@livekit/components-react';
+import { useTracks, RoomAudioRenderer, useLocalParticipant, useLocalParticipantPermissions, useRoomContext, useParticipants, useConnectionState, useConnectionQualityIndicator } from '@livekit/components-react';
 import { isTrackReference } from '@livekit/components-react';
-import { ConnectionState, Track } from 'livekit-client';
+import { ConnectionQuality, ConnectionState, Track } from 'livekit-client';
 import { VideoGrid } from './VideoGrid/VideoGrid';
 import { FocusLayout } from './FocusLayout/FocusLayout';
 import { ControlBar } from './ControlBar/ControlBar';
@@ -24,6 +24,8 @@ import { useLocalControls } from './hooks/useLocalControls';
 import { useScreenShare, getScreenShareQuality, screenShareFailure } from './hooks/useScreenShare';
 import type { ScreenShareQuality, ScreenShareFailure } from './hooks/useScreenShare';
 import { setCallSession, useAvatarMap } from '../../lib/roomStatusStore';
+import { createCallStatsCollector } from '../../lib/callStats';
+import type { CallQuality } from '../../lib/callStats';
 import { useRoomStatusSync } from './hooks/useRoomStatusSync';
 import { useChatEntries } from './hooks/useChatEntries';
 import { useRoomAnnouncements } from './hooks/useRoomAnnouncements';
@@ -43,6 +45,7 @@ import { useTimedValue } from '../../hooks/useTimedValue';
 
 const ScreenShareModal = lazy(() => import('./ScreenShareModal/ScreenShareModal').then(m => ({ default: m.ScreenShareModal })));
 const SCREEN_SHARE_TRACKS = [Track.Source.ScreenShare];
+const EMPTY_PARTICIPANTS: never[] = [];
 
 interface RoomShellProps {
     canModerate: boolean;
@@ -96,6 +99,22 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
     const participants = useParticipants();
     const room = useRoomContext();
     const connectionState = useConnectionState();
+    const { quality: rawQuality } = useConnectionQualityIndicator({ participant: localParticipant });
+    // Wait for Connected before showing the stage or updating the sidebar participant
+    // list so joining a populated room renders everyone at once with no 1 -> N jump.
+    // Stays true through brief mid-call reconnects so existing tiles stay put.
+    const [connectedRoom, setConnectedRoom] = useState<string | null>(
+        connectionState === ConnectionState.Connected ? room.name : null,
+    );
+    useEffect(() => {
+        if (connectionState === ConnectionState.Connected) setConnectedRoom(room.name);
+    }, [connectionState, room.name]);
+    const hasConnected = connectedRoom === room.name;
+    const statsCollector = useMemo(() => createCallStatsCollector(room), [room]);
+    const callQuality: CallQuality | null =
+        rawQuality === ConnectionQuality.Excellent ? 'excellent' :
+            rawQuality === ConnectionQuality.Good ? 'good' :
+                rawQuality === ConnectionQuality.Poor ? 'poor' : null;
     // Others see deafened through the metadata, which the new connection doesn't carry yet.
     useEffect(() => {
         if (startDeafened && connectionState === ConnectionState.Connected) {
@@ -114,7 +133,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
 
     useRoomStatusSync({
         room,
-        participants,
+        participants: hasConnected ? participants : EMPTY_PARTICIPANTS,
         audioMuted,
     });
 
@@ -254,6 +273,8 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
         setCallSession({
             roomId: room.name,
             status: callStatus,
+            quality: callQuality,
+            getStats: statsCollector,
             micEnabled: mic.enabled,
             micPending: mic.pending,
             mayTalk,
@@ -262,7 +283,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
             toggleDeafen: () => deafenToggleRef.current(),
             leave: () => leaveCallRef.current(),
         });
-    }, [room.name, callStatus, mic.enabled, mic.pending, mayTalk, audioMuted]);
+    }, [room.name, callStatus, callQuality, statsCollector, mic.enabled, mic.pending, mayTalk, audioMuted]);
 
     useRoomKeyboard({
         onMicToggle: mic.toggle,
@@ -336,7 +357,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
             <div className="cp-stage-row">
                 <div className="cp-stage">
                     <RoomUIProvider value={roomUIValue}>
-                        {focusOn
+                        {hasConnected && (focusOn
                             ? <FocusLayout
                                 below={chatBelow && chatPanel('inline')}
                                 initialIdentity={focusedIdentity}
@@ -344,7 +365,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
                                 onStopShare={handleScreenShareToggle}
                             />
                             : <VideoGrid onFocusTile={setFocusedIdentity} onCamEnabled={setFocusedIdentity} />
-                        }
+                        )}
                     </RoomUIProvider>
                 </div>
                 {isDesktopChat && (
