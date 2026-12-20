@@ -156,12 +156,16 @@ export async function syncPermanentRooms(): Promise<void> {
     invalidateRoomsCache();
 }
 
+export async function listRoomsForCaller(req: Request): Promise<RoomInfo[]> {
+    const rooms = mayEnter(callerIdentity(req)) ? await listRooms() : [];
+    return rooms.map((room) => forCaller(req, room));
+}
+
 export function createRoomsRouter(): Router {
     const router = Router();
 
     router.get('/', async (req: Request, res: Response) => {
-        const rooms = mayEnter(callerIdentity(req)) ? await listRooms() : [];
-        res.json({ rooms: rooms.map((room) => forCaller(req, room)) });
+        res.json({ rooms: await listRoomsForCaller(req) });
     });
 
     router.get('/:id', async (req: Request<{ id: string }>, res: Response) => {

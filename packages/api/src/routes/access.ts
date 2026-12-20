@@ -83,14 +83,16 @@ export function requireAccess(req: Request, res: Response, next: NextFunction) {
     res.status(401).json({ error: 'access_required' });
 }
 
+export function accessStatus(req: Request, res: Response): AccessStatus {
+    return { required, granted: !required || checkSession(req, res) };
+}
+
 export function createAccessRouter(): Router {
     const router = Router();
 
     // GET /api/access — whether this client still needs to enter the instance password.
     router.get('/', (req, res) => {
-        const granted = !required || checkSession(req, res);
-        const status: AccessStatus = { required, granted };
-        res.json(status);
+        res.json(accessStatus(req, res));
     });
 
     // Failed attempts only: ~40 guesses per IP per hour on top of the length minimum.

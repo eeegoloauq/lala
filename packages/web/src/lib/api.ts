@@ -1,4 +1,4 @@
-import type { AvatarResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse, SearchMessagesResponse } from './types';
+import type { AvatarResponse, BootstrapResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse, SearchMessagesResponse } from './types';
 import { ApiError } from './types';
 import { getDeviceId } from './identity';
 import { IS_DEMO } from './env';
@@ -52,6 +52,10 @@ const send = (method: string, body: object): RequestInit => ({
 
 export function getAccess(): Promise<AccessStatus> {
     return request<AccessStatus>('/access');
+}
+
+export function getBootstrap(): Promise<BootstrapResponse> {
+    return request<BootstrapResponse>('/bootstrap');
 }
 
 export function submitAccessPassword(password: string): Promise<void> {

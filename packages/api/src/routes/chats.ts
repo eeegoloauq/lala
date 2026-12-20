@@ -70,6 +70,21 @@ function fileName(header: string | undefined): string {
     return sanitizeDisplayText(name.replace(/[\\/]/g, '_'), 200) || 'file';
 }
 
+/** The text chats, rules, and mentions for the caller (person or null if unavailable). */
+export async function listChatsForIdentity(identity: string): Promise<ChannelsResponse> {
+    const rules = await rulesFor(identity);
+    // Until the required rules are agreed to, they are all there is.
+    if (await rulesPending(identity)) {
+        return { channels: [], rules, mentions: [] };
+    }
+    const chats = config().chats;
+    const [last, mentions] = await Promise.all([lastMessageIds(chats.map((c) => c.id)), mentionsOf(identity)]);
+    const channels: TextChannel[] = chats.map((c) => ({
+        id: c.id, name: c.name, topic: c.topic, canPost: mayPost(identity, c), lastMessageId: last.get(c.id),
+    }));
+    return { channels, rules, mentions };
+}
+
 /**
  * The text chats named in the config, the rules, and the files sent in them:
  * /api/chats, /api/rules/accept and /api/files/:id (mounted at /api).
@@ -91,20 +106,7 @@ export function createChatsRouter(): Router {
         }
         const identity = await reader(req, res);
         if (!identity) return;
-        const rules = await rulesFor(identity);
-        // Until the required rules are agreed to, they are all there is.
-        if (await rulesPending(identity)) {
-            const response: ChannelsResponse = { channels: [], rules, mentions: [] };
-            res.json(response);
-            return;
-        }
-        const chats = config().chats;
-        const [last, mentions] = await Promise.all([lastMessageIds(chats.map((c) => c.id)), mentionsOf(identity)]);
-        const channels: TextChannel[] = chats.map((c) => ({
-            id: c.id, name: c.name, topic: c.topic, canPost: mayPost(identity, c), lastMessageId: last.get(c.id),
-        }));
-        const response: ChannelsResponse = { channels, rules, mentions };
-        res.json(response);
+        res.json(await listChatsForIdentity(identity));
     });
 
     router.post('/rules/accept', async (req, res) => {

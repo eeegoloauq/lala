@@ -7,6 +7,7 @@ import { createAdminRouter } from './routes/admin';
 import { createWebhookRouter } from './routes/webhook';
 import { createEventsRouter } from './routes/events';
 import { createAccessRouter, requireAccess } from './routes/access';
+import { createBootstrapRouter } from './routes/bootstrap';
 import { createMeRouter } from './routes/me';
 import { createAvatarsRouter } from './routes/avatars';
 import { createServerAdminRouter } from './routes/server-admin';
@@ -83,6 +84,7 @@ app.use('/api', botAuth);
 // Everything registered after the gate needs the instance password when one is set;
 // health, webhook and the access endpoint itself stay open.
 app.use('/api/access', limiter(30), createAccessRouter());
+app.use('/api/bootstrap', limiter(60), createBootstrapRouter());
 app.use('/api', requireAccess);
 
 // Covers load as <img>, which can't send the device header the rules check needs.

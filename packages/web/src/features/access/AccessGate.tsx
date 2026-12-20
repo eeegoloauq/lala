@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getAccess, submitAccessPassword, submitAccessInvite, ACCESS_REQUIRED_EVENT } from '../../lib/api';
+import { loadBootstrap } from '../../lib/bootstrap';
+import { hasPendingClaim } from '../../lib/adminClaim';
 import { ApiError } from '../../lib/types';
 import { AccessRequiredContext } from './accessContext';
 import { StartupSplash } from '../../ui/StartupSplash';
@@ -32,7 +34,8 @@ export function AccessGate({ invite, children }: { invite: string | null; childr
     useEffect(() => {
         let active = true;
         const check = async () => {
-            const status = await getAccess();
+            const bootstrap = !invite && !hasPendingClaim() ? await loadBootstrap() : null;
+            const status = bootstrap ? bootstrap.access : await getAccess();
             if (!active) return;
             setRequired(status.required);
             if (status.granted || !invite) {

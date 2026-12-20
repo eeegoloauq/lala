@@ -73,6 +73,10 @@ if (typeof window !== 'undefined') {
     });
 }
 
+export function seedChannels(data: { channels: TextChannel[]; rules?: ServerRules; mentions: Array<{ channel: string; id: string }> }): void {
+    update({ channels: data.channels, rules: data.rules, mentions: data.mentions, channelsFailed: false });
+}
+
 export async function loadChannels(): Promise<void> {
     if (store.get().channelsFailed) update({ channelsFailed: false });
     try {

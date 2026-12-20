@@ -3,6 +3,7 @@
 // existing imports keep working.
 export type {
     AvatarResponse,
+    BootstrapResponse,
     RoomInfo,
     CreateRoomRequest,
     UpdateRoomRequest,

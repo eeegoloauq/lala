@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { applyChatEvent, loadChannels, setChatIdentity } from '../lib/textChat';
+import { useEffect, useRef } from 'react';
+import { applyChatEvent, loadChannels, seedChannels, setChatIdentity } from '../lib/textChat';
+import { peekBootstrapChats } from '../lib/bootstrap';
 import { IS_DEMO } from '../lib/env';
 
 /**
@@ -8,10 +9,18 @@ import { IS_DEMO } from '../lib/env';
  * announces its own.
  */
 export function useTextChatSync(identity: string | undefined, enabled: boolean): void {
+    const seeded = useRef(false);
     // A server without text chats says so in /api/me; asking it anyway would only log a 404.
     useEffect(() => {
         setChatIdentity(identity);
-        if (identity && enabled) loadChannels();
+        if (!identity || !enabled) return;
+        const boot = !seeded.current ? peekBootstrapChats() : undefined;
+        if (boot) {
+            seeded.current = true;
+            seedChannels(boot);
+            return;
+        }
+        loadChannels();
     }, [identity, enabled]);
 
     useEffect(() => {

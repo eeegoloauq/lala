@@ -383,6 +383,14 @@ export interface ChannelsResponse {
     mentions: Array<{ channel: string; id: string }>;
 }
 
+/** Response from GET /api/bootstrap — first-load payload in one round trip. */
+export interface BootstrapResponse {
+    access: AccessStatus;
+    me?: Me;
+    rooms?: RoomInfo[];
+    chats?: ChannelsResponse;
+}
+
 /** A file kept with a message, deleted with it or when the server's file space runs out. */
 export interface ChatAttachment {
     id: string;

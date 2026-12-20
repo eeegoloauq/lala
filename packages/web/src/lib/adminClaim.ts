@@ -9,6 +9,8 @@ let pending: string | null = null;
 
 export const setPendingClaim = (token: string | null) => { pending = token; };
 
+export const hasPendingClaim = () => pending !== null;
+
 export async function redeemPendingClaim(): Promise<void> {
     const token = pending;
     pending = null;

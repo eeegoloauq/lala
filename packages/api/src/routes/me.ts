@@ -15,6 +15,24 @@ function announceAvatarChange(): void {
     broadcastSse('rooms_updated', { trigger: 'avatar' });
 }
 
+import type { Request } from 'express';
+
+export async function buildMe(req: Request): Promise<Me | null> {
+    const identity = callerIdentity(req);
+    if (!identity) return null;
+    const allowed = mayEnter(identity) && !await isShutOut(identity, req.ip);
+    return {
+        identity,
+        role: roleOf(identity) ?? 'guest',
+        allowed,
+        canCreateRooms: allowed && canCreateRooms(identity),
+        serverName: config().name,
+        theme: config().theme,
+        avatar: await touchAvatar(identity),
+        textChats: config().chats.length > 0 || config().rules !== undefined || undefined,
+    };
+}
+
 /**
  * GET /api/me: the caller's public identity (to put in the config) and what they may do.
  * POST /api/me/avatar (the image as the body) and DELETE /api/me/avatar: the caller's avatar.
@@ -22,22 +40,11 @@ function announceAvatarChange(): void {
 export function createMeRouter(): Router {
     const router = Router();
     router.get('/', async (req, res) => {
-        const identity = callerIdentity(req);
-        if (!identity) {
+        const me = await buildMe(req);
+        if (!me) {
             res.status(400).json({ error: 'identity_required' });
             return;
         }
-        const allowed = mayEnter(identity) && !await isShutOut(identity, req.ip);
-        const me: Me = {
-            identity,
-            role: roleOf(identity) ?? 'guest',
-            allowed,
-            canCreateRooms: allowed && canCreateRooms(identity),
-            serverName: config().name,
-            theme: config().theme,
-            avatar: await touchAvatar(identity),
-            textChats: config().chats.length > 0 || config().rules !== undefined || undefined,
-        };
         res.json(me);
     });
 

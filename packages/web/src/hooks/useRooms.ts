@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { RoomInfo, CreateRoomRequest } from '../lib/types';
 import { getRooms, createRoom, getPresenceTicket } from '../lib/api';
+import { peekBootstrapRooms } from '../lib/bootstrap';
 import { presenceChanged } from '../lib/presence';
 import { IS_DEMO } from '../lib/env';
 import { applyChatEvent, resyncChat } from '../lib/textChat';
@@ -31,8 +32,8 @@ function stripParticipant(room: RoomInfo, identity: string): RoomInfo {
 }
 
 export function useRooms() {
-    const [rooms, setRooms] = useState<RoomInfo[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [rooms, setRooms] = useState<RoomInfo[]>(() => peekBootstrapRooms() ?? []);
+    const [loading, setLoading] = useState(() => peekBootstrapRooms() === undefined);
     const [fetchError, setFetchError] = useState<string | null>(null);
     const [streamDown, setStreamDown] = useState(false);
 
@@ -113,8 +114,8 @@ export function useRooms() {
     }, [fetchRooms]);
 
     useEffect(() => {
-        // Initial load
-        fetchRooms();
+        // Initial load (skip if /api/bootstrap already delivered the room list)
+        if (peekBootstrapRooms() === undefined) fetchRooms();
 
         // The demo answers the API in the page and announces room changes the same way.
         if (IS_DEMO) {
