@@ -4,10 +4,10 @@
 set -eu
 cd "$(dirname "$0")"
 
-VERSION=1.13.7
+VERSION=1.14.0
 case "$(uname -m)" in
-    x86_64) ARCH=amd64; SHA256=6634aeeb2fb1366b6723708ae4320b9d5408106a4c63457c5e845ae3979c90e2 ;;
-    aarch64 | arm64) ARCH=arm64; SHA256=5d167fdf52cf43c0c72972f25325364479f41f854bfef651056eab2504da5de9 ;;
+    x86_64) ARCH=amd64; SHA256=9e1e8fccab70d0b5c0c9a507e94d0935fa8aead7aeef9bb4140a1127a1af793b ;;
+    aarch64 | arm64) ARCH=arm64; SHA256=30938fd4ffbee4d9e828e5c411342d7d3c9babe4dc0313b6046400ef7c4908c5 ;;
     *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 
