@@ -1,4 +1,4 @@
-import { AudioPresets, ScreenSharePresets, VideoPresets } from 'livekit-client';
+import { AudioPresets, VideoPresets } from 'livekit-client';
 import type { AudioCaptureOptions, RoomOptions } from 'livekit-client';
 import type { AppSettings } from '../../settings/types';
 
@@ -51,7 +51,6 @@ export function mediaOptionsFrom(settings: AppSettings): RoomOptions {
             dtx: settings.audioQuality === 'speech',
             forceStereo: settings.audioQuality.includes('Stereo'),
             videoEncoding: { maxBitrate: 1_500_000, maxFramerate: 30 },
-            screenShareEncoding: ScreenSharePresets.h1080fps30.encoding,
             simulcast: settings.simulcast,
         },
         adaptiveStream: true,
