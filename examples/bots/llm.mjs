@@ -12,11 +12,11 @@ import { Room, RoomEvent, dispose } from '@livekit/rtc-node';
 const BASE = (process.env.LALA_URL ?? '').replace(/\/+$/, '');
 const CREDENTIAL = process.env.LALA_BOT_CREDENTIAL ?? '';
 const PRIVATE_KEY = process.env.LALA_BOT_PRIVATE_KEY ?? '';
-const LLM_API_URL = (process.env.LLM_API_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
+const LLM_API_URL = (process.env.LLM_API_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
 const LLM_API_KEY = process.env.LLM_API_KEY ?? '';
-const LLM_MODEL = process.env.LLM_MODEL ?? 'gpt-4o-mini';
+const LLM_MODEL = process.env.LLM_MODEL || 'gpt-4o-mini';
 const SYSTEM_PROMPT = process.env.LLM_SYSTEM_PROMPT
-    ?? 'You are a concise, helpful assistant in a group chat. Reply in the same language as the user.';
+    || 'You are a concise, helpful assistant in a group chat. Reply in the same language as the user.';
 
 if (!BASE || !CREDENTIAL || !LLM_API_KEY) {
     console.error('Set LALA_URL, LALA_BOT_CREDENTIAL and LLM_API_KEY (optional: LALA_BOT_PRIVATE_KEY, LLM_API_URL, LLM_MODEL).');

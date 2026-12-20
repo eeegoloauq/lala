@@ -49,7 +49,7 @@ test('two people talk in a password room', async ({ browser }) => {
     await alice.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await alice.page.getByRole('button', { name: 'Create channel' }).click();
     await alice.page.getByPlaceholder('e.g. "General"').fill('E2E room');
-    await alice.page.getByPlaceholder('No password — open channel').fill('room-password');
+    await alice.page.locator('.crm-password-wrap input').fill('room-password');
     await alice.page.getByRole('button', { name: 'Create', exact: true }).click();
     await alice.page.waitForURL(/\/room\//);
 

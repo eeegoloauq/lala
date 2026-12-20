@@ -1,0 +1,40 @@
+# Copy .env.example to .env, fill in the values, then start the bots you want:
+#   docker compose --profile dice up -d --build
+#   docker compose --profile assistant up -d --build
+
+services:
+  dice:
+    build: .
+    profiles: ["dice"]
+    command: ["node", "dice.mjs"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    environment:
+      LALA_URL: "${LALA_URL:?set LALA_URL in .env}"
+      LALA_BOT_CREDENTIAL: "${DICE_BOT_CREDENTIAL:-}"
+      LALA_BOT_PRIVATE_KEY: "${DICE_BOT_PRIVATE_KEY:-}"
+
+  assistant:
+    build: .
+    profiles: ["assistant"]
+    command: ["node", "llm.mjs"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    environment:
+      LALA_URL: "${LALA_URL:?set LALA_URL in .env}"
+      LALA_BOT_CREDENTIAL: "${ASSISTANT_BOT_CREDENTIAL:-}"
+      LALA_BOT_PRIVATE_KEY: "${ASSISTANT_BOT_PRIVATE_KEY:-}"
+      LLM_API_URL: "${LLM_API_URL:-https://api.openai.com/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-gpt-4o-mini}"
+      LLM_SYSTEM_PROMPT: "${LLM_SYSTEM_PROMPT:-}"

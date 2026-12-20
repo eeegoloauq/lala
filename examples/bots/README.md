@@ -61,6 +61,19 @@ LLM_MODEL=gpt-4o-mini \
 node llm.mjs
 ```
 
+## Run with Docker
+
+Copy `.env.example` to `.env`, fill in the values, and start the bots you want:
+
+```sh
+cp .env.example .env
+docker compose --profile dice up -d --build
+docker compose --profile assistant up -d --build
+```
+
+The container runs read-only as the unprivileged `node` user with all Linux capabilities dropped.
+No open ports are needed.
+
 ### Voice (speech-to-speech) with LiveKit Agents
 
 For voice calls where the model listens and speaks (Gemini Live, OpenAI Realtime, or
