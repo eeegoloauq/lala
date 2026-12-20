@@ -46,7 +46,7 @@ test('people see who is online, their status, who is in a call and who left', as
 
     // Out of the call he is online again; closing the app takes him off the list
     // without waiting for his heartbeats to stop.
-    await bob.page.getByRole('button', { name: 'Leave call' }).click();
+    await bob.page.getByRole('main').getByRole('button', { name: 'Leave call' }).click();
     await expect(row(alice.page, 'Online', bobName)).toBeVisible({ timeout: 20_000 });
     await bob.page.context().close();
     await expect(alice.page.locator('.people-row', { hasText: bobName })).toHaveCount(0, { timeout: 15_000 });

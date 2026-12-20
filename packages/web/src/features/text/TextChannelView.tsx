@@ -8,6 +8,7 @@ import { useStagedFiles } from '../room/ChatPanel/useStagedFiles';
 import type { MentionCandidate, StagedFile } from '../room/ChatPanel/composerTools';
 import { MessageFeed } from './MessageFeed';
 import { PinsButton } from './PinsButton';
+import { SearchControl } from './SearchControl';
 import type { ChatMessage } from '../../lib/types';
 import { HashIcon } from './icons';
 import '../room/ChatPanel/chat-panel.css';
@@ -71,6 +72,7 @@ export function TextChannelView({ channel, compact = false }: TextChannelViewPro
                     <h1 className="tc-header-name">{info.name}</h1>
                     {info.topic && <span className="tc-header-topic">{info.topic}</span>}
                     <span className="tc-header-tools">
+                        <SearchControl channel={channel} myIdentity={me?.identity} />
                         <PinsButton channel={channel} myIdentity={me?.identity} />
                     </span>
                 </header>

@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { test, expect, type Page } from '@playwright/test';
-import { enter } from './helpers';
+import { createRoom, enter } from './helpers';
 
 test.afterEach(async ({ browser }) => {
     await Promise.all(browser.contexts().map(c => c.close()));
@@ -176,4 +176,56 @@ test('a chat read in one tab is read in the other tabs too', async ({ browser })
     await expect(alice.page.locator('.tc-msg', { hasText: 'read me in one tab' })).toBeVisible({ timeout: 10_000 });
     await expect(general(other)).not.toHaveClass(/text-item-unread/, { timeout: 5_000 });
     expect(alice.errors).toEqual([]);
+});
+
+test('search finds messages and opening a text chat during a call keeps the call connected', async ({ browser }) => {
+    const run = Date.now().toString(36);
+    const needle = `beacon-${run}`;
+    const roomName = `ChatCall ${run}`;
+    const alice = await enter(browser, `Alice ${run}`);
+    const bob = await enter(browser, `Bob ${run}`);
+
+    // Both join the same call; Alice switches to #general while staying connected.
+    await createRoom(alice.page, roomName);
+    await alice.page.locator('.active-call-bar').waitFor({ timeout: 20_000 });
+    await expect(alice.page.locator('.active-call-bar')).toHaveClass(/active-call-connected/, { timeout: 20_000 });
+    await bob.page.locator('.channel-item', { hasText: roomName }).click();
+    await expect(alice.page.locator('.p-tile', { hasText: `Bob ${run}` })).toBeVisible({ timeout: 20_000 });
+
+    const general = (page: Page) => page.locator('.text-item', { hasText: 'general' });
+    await general(alice.page).click();
+    await expect(alice.page.locator('.tc-header')).toBeVisible();
+    await expect(alice.page.locator('.call-host')).toBeHidden();
+    await expect(alice.page.locator('.active-call-bar')).toHaveClass(/active-call-connected/);
+
+    // Bob posts a unique message; Alice searches for it and jumps straight to it.
+    await general(bob.page).click();
+    const box = bob.page.getByPlaceholder('Message #general');
+    await box.fill(`Signal ${needle} received`);
+    await box.press('Enter');
+    await expect(alice.page.locator('.tc-msg', { hasText: needle })).toBeVisible({ timeout: 10_000 });
+
+    const search = alice.page.locator('.tc-search-input');
+    await search.fill(needle);
+    await search.press('Enter');
+    const result = alice.page.locator('.tc-search-pop .tc-pin', { hasText: needle });
+    await expect(result).toBeVisible({ timeout: 10_000 });
+    await result.click();
+    await expect(alice.page.locator('.tc-search-pop')).toBeHidden();
+
+    // Returning via the active call bar restores the live call without reconnecting.
+    await alice.page.locator('.active-call-info').click();
+    await expect(alice.page.locator('.call-host')).toBeVisible();
+    await expect(alice.page.locator('.p-tile', { hasText: `Bob ${run}` })).toBeVisible();
+
+    // Leaving from the active call bar while reading #general keeps #general open.
+    await general(alice.page).click();
+    await expect(alice.page.locator('.tc-header')).toBeVisible();
+    await alice.page.locator('.active-call-leave').click();
+    await expect(alice.page.locator('.active-call-bar')).toBeHidden({ timeout: 10_000 });
+    await expect(alice.page.locator('.tc-header')).toBeVisible();
+    await expect(bob.page.locator('.channel-user-card', { hasText: `Alice ${run}` })).toHaveCount(0, { timeout: 15_000 });
+
+    expect(alice.errors).toEqual([]);
+    expect(bob.errors).toEqual([]);
 });

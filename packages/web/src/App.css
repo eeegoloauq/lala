@@ -91,6 +91,18 @@
     position: relative;
 }
 
+.call-host {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.call-host[hidden] {
+    display: none;
+}
+
 .home-card {
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);

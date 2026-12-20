@@ -164,11 +164,23 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
                 const mentions = visible.flatMap(c => c.messages.filter(m => m.text.includes(`<@${me}>`)).map(m => ({ channel: c.id, id: m.id }))).slice(-50);
                 return json(200, { channels: visible.map(describe), rules: { ...rules, accepted }, mentions } satisfies ChannelsResponse);
             }
-            const m = url.pathname.match(/^\/chats\/([^/]+)\/(messages|files|pins)(?:\/([^/]+))?(?:\/reactions\/([^/]+))?$/);
+            const m = url.pathname.match(/^\/chats\/([^/]+)\/(messages|files|pins|search)(?:\/([^/]+))?(?:\/reactions\/([^/]+))?$/);
             if (!m) return null;
             const channel = channels.find(c => c.id === decodeURIComponent(m[1]));
             if (!channel) return fail(404, 'channel_not_found');
             const [, , kind, messageId, emoji] = m;
+
+            if (kind === 'search' && !messageId && method === 'GET') {
+                const q = (url.searchParams.get('q') ?? '').trim();
+                if (!q || q.length > 200) return fail(400, 'invalid_input');
+                const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 25, 1), 50);
+                const needle = q.toLowerCase();
+                const matches = channel.messages
+                    .filter(x => x.text.toLowerCase().includes(needle) || x.attachments?.some(a => a.name.toLowerCase().includes(needle)))
+                    .slice()
+                    .reverse();
+                return json(200, { messages: matches.slice(0, limit), more: matches.length > limit });
+            }
 
             if (kind === 'files' && method === 'POST') {
                 const file = init.body as Blob;

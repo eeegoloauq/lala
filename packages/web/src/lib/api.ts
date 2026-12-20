@@ -1,4 +1,4 @@
-import type { AvatarResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresencePerson, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse } from './types';
+import type { AvatarResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresencePerson, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse, SearchMessagesResponse } from './types';
 import { ApiError } from './types';
 import { getDeviceId } from './identity';
 import { IS_DEMO } from './env';
@@ -204,6 +204,12 @@ export const acceptRules = (version: string) => request<void>('/rules/accept', s
 export function getMessages(channel: string, before?: string, limit = 50): Promise<MessagesResponse> {
     const query = new URLSearchParams({ limit: String(limit), ...(before ? { before } : {}) });
     return request<MessagesResponse>(chat(channel, `/messages?${query}`));
+}
+
+/** Searches a chat's stream newest first. */
+export function searchMessages(channel: string, q: string, limit = 25): Promise<SearchMessagesResponse> {
+    const query = new URLSearchParams({ q, limit: String(limit) });
+    return request<SearchMessagesResponse>(chat(channel, `/search?${query}`));
 }
 
 /** Stores a file for a message that is about to be sent. */

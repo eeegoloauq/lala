@@ -67,13 +67,144 @@
 }
 
 .sidebar-footer {
-    margin-top: auto;
     padding: 10px 12px;
     border-top: 1px solid var(--border-color);
     background: var(--bg-secondary);
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+/* ─── Active Call Bar (above sidebar footer) ─── */
+.active-call-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-secondary) 88%, var(--bg-sidebar));
+}
+
+.active-call-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.active-call-info:hover {
+    background: var(--bg-hover);
+}
+
+.active-call-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-success);
+}
+
+.active-call-connecting .active-call-status,
+.active-call-reconnecting .active-call-status {
+    color: var(--color-warning);
+}
+
+.active-call-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.active-call-connecting .active-call-dot,
+.active-call-reconnecting .active-call-dot {
+    animation: active-call-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes active-call-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+.active-call-status-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.active-call-lock {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.active-call-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.active-call-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.active-call-btn {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.active-call-btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.active-call-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.active-call-btn.is-off {
+    color: var(--color-danger);
+}
+
+.active-call-leave:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-danger) 18%, transparent);
+    color: var(--color-danger);
+}
+
+@media (pointer: coarse) {
+    .active-call-btn {
+        width: 36px;
+        height: 36px;
+    }
 }
 
 .sidebar-footer-avatar {

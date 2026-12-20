@@ -2,35 +2,31 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChatContextMenu } from './ChatMenus';
 import { useLongPress } from '../../hooks/useLongPress';
-import { RULES_IN_CALL, useChannels, useOpenInCall, useRules, useRulesPending, useUnread } from '../../lib/textChat';
+import { useChannels, useRules, useRulesPending, useUnread } from '../../lib/textChat';
 import { HashIcon } from './icons';
 import './text-chat.css';
 
 export type TextTarget = { kind: 'chat'; id: string } | { kind: 'rules' };
 
 interface TextChannelListProps {
-    /** What the main area shows, outside a call. */
+    /** What the main area currently shows: a text chat or the rules. */
     current: TextTarget | null;
-    /** In a call, chats open in its side panel; this marks the one shown there. */
-    inCall: boolean;
     onOpen: (target: TextTarget) => void;
 }
 
 /** The "Text" section at the top of the room list: the rules, then each chat. */
-export function TextChannelList({ current, inCall, onOpen }: TextChannelListProps) {
+export function TextChannelList({ current, onOpen }: TextChannelListProps) {
     const { t } = useTranslation();
     const channels = useChannels() ?? [];
     const rules = useRules();
     const pending = useRulesPending();
     const unread = useUnread();
-    const openInCall = useOpenInCall();
     const [menu, setMenu] = useState<{ channel: string; x: number; y: number } | null>(null);
     const longPress = useLongPress();
     if (!rules && channels.length === 0) return null;
 
-    const isCurrent = (target: TextTarget) => inCall
-        ? openInCall === (target.kind === 'rules' ? RULES_IN_CALL : target.id)
-        : current?.kind === target.kind && (target.kind === 'rules' || (current.kind === 'chat' && current.id === target.id));
+    const isCurrent = (target: TextTarget) =>
+        current?.kind === target.kind && (target.kind === 'rules' || (current.kind === 'chat' && current.id === target.id));
 
     return (
         <div className="sidebar-text">

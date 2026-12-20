@@ -94,6 +94,11 @@
     "connectionLost": "The connection was lost",
     "connectionLostDesc": "Lala tried to get back into the call for five minutes. Check your connection and join again."
   },
+  "activeCall": {
+    "label": "Active call in {{name}}",
+    "connected": "Voice connected",
+    "return": "Return to call"
+  },
   "ctx": {
     "unmute": "Unmute",
     "mute": "Mute",
@@ -230,7 +235,15 @@
       "none": "Nothing",
       "default": "default"
     },
-    "rulesReadOnly": "You can't send messages here"
+    "rulesReadOnly": "You can't send messages here",
+    "search": "Search messages",
+    "searchPlaceholder": "Search...",
+    "searchClear": "Clear search",
+    "searchResults": "Search results",
+    "searchEmpty": "No matching messages",
+    "searchFailed": "Search failed.",
+    "searchMore": "Showing the newest results. Refine your search to narrow it down.",
+    "resultOutsideHistory": "This message could not be loaded from the current history."
   },
   "controls": {
     "mute": "Mute microphone",

@@ -7,7 +7,7 @@ process.env.LIVEKIT_API_SECRET = 'unit-test-secret';
 const { parseConfig, rulesVersion } = await import('../src/lib/config');
 const media = await import('../src/lib/media');
 const { sanitizeMessageText } = await import('../src/lib/sanitize');
-const { EMOJI, mentionedIn, previewOf, compareIds } = await import('../src/lib/chats');
+const { EMOJI, mentionedIn, previewOf, compareIds, matchesQuery } = await import('../src/lib/chats');
 const { evictionOrder } = await import('../src/lib/chatFiles');
 
 /** An EXIF (TIFF, little-endian) block with an orientation and a GPS latitude. */
@@ -218,6 +218,19 @@ describe('messages', () => {
 
     test('IDs sort by time, then sequence', () => {
         assert.deepEqual(['10-1', '9-5', '10-0'].sort(compareIds), ['9-5', '10-0', '10-1']);
+    });
+
+    test('search matches text and attachment names case-insensitively', () => {
+        const msg = {
+            identity: 'a'.repeat(36),
+            name: 'Mira',
+            text: 'Movie night is Friday',
+            attachments: [{ id: 'f1', name: 'Schedule_v2.PNG', type: 'image/png', size: 123 }],
+        };
+        assert.equal(matchesQuery(msg, 'movie'), true);
+        assert.equal(matchesQuery(msg, 'friday'), true);
+        assert.equal(matchesQuery(msg, 'schedule_v2'), true);
+        assert.equal(matchesQuery(msg, 'saturday'), false);
     });
 
     test('file eviction removes large stale files before small, viewed, or pinned ones', () => {

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import type { ChannelsResponse, ChatAttachment, ChatEvent, MessagesResponse, PinsResponse, TextChannel, UploadResponse } from '@lala/shared';
+import type { ChannelsResponse, ChatAttachment, ChatEvent, MessagesResponse, PinsResponse, SearchMessagesResponse, TextChannel, UploadResponse } from '@lala/shared';
 import { config, type ConfigChat } from '../lib/config';
 import { callerIdentity } from '../lib/identity';
 import { botCaller, isBotIdentity } from '../lib/bots';
@@ -13,8 +13,8 @@ import { acceptRules, acceptedAmong, requireRules, rulesFor, rulesPending } from
 import { INLINE_TYPES } from '../lib/media';
 import { attachFiles, drainRequest, fileMetas, fileOnDisk, removeFiles, storeUpload, touchFile } from '../lib/chatFiles';
 import {
-    EMOJI, MAX_ATTACHMENTS, MAX_TEXT, MESSAGE_ID, addMessage, deleteMessage, findMessage, lastMessageIds,
-    listMessages, listPins, mentionsOf, pin, presentOne, previewOf, react, unpin, type StoredMessage,
+    EMOJI, MAX_ATTACHMENTS, MAX_SEARCH_QUERY, MAX_SEARCH_RESULTS, MAX_TEXT, MESSAGE_ID, addMessage, deleteMessage, findMessage, lastMessageIds,
+    listMessages, listPins, mentionsOf, pin, presentOne, previewOf, react, searchMessages, unpin, type StoredMessage,
 } from '../lib/chats';
 
 /** Chat events carry what people wrote: only streams of people who may read them get them. */
@@ -165,6 +165,21 @@ export function createChatsRouter(): Router {
         }
         const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
         const response: MessagesResponse = await listMessages(chat.id, before, limit);
+        res.json(response);
+    });
+
+    router.get('/chats/:chat/search', async (req, res) => {
+        const identity = await reader(req, res);
+        if (!identity) return;
+        const chat = chatOf(req, res);
+        if (!chat) return;
+        const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+        if (!q || q.length > MAX_SEARCH_QUERY) {
+            res.status(400).json({ error: 'invalid_input' });
+            return;
+        }
+        const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), MAX_SEARCH_RESULTS);
+        const response: SearchMessagesResponse = await searchMessages(chat.id, q, limit);
         res.json(response);
     });
 

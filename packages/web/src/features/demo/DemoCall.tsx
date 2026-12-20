@@ -9,7 +9,6 @@ import { ControlBarView } from '../room/ControlBar/ControlBar';
 import { FocusLayoutView, FocusStripTile } from '../room/FocusLayout/FocusLayout';
 import { FocusMainView, OWN_SHARE_PLACEHOLDER_QUERY } from '../room/FocusLayout/FocusMain';
 import { stripContent } from '../room/FocusLayout/focusRules';
-import { openInCall, useOpenInCall } from '../../lib/textChat';
 import { ChatPanel, CHAT_BELOW_QUERY, DESKTOP_CHAT_QUERY } from '../room/ChatPanel/ChatPanel';
 import type { ChatPlacement } from '../room/ChatPanel/ChatPanel';
 import type { ChatEntry } from '../room/ChatPanel/MessageList';
@@ -17,7 +16,7 @@ import type { AppSettings } from '../settings/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { getMyAvatar } from '../../lib/avatarUtils';
 import { playChatSound, playJoinSound, playLeaveSound, playMuteSound, playUnmuteSound, playScreenShareStartSound, playScreenShareStopSound } from '../../lib/sounds';
-import { useAvatarMap, setBotsInRoom, setDeafenedInRoom, setLiveParticipants, setMutedInRoom, setSpeakingUsers } from '../../lib/roomStatusStore';
+import { setCallSession, useAvatarMap, setBotsInRoom, setDeafenedInRoom, setLiveParticipants, setMutedInRoom, setSpeakingUsers } from '../../lib/roomStatusStore';
 import type { BotDetails } from '../../lib/bots';
 import type { BotCard } from '../../lib/types';
 import { MY_IDENTITY, RADIO_ID, callState, currentRadioTrack, enterRoom, findRadioTrack, leaveRoom, nextRadioTrack, onRoomsChanged, setMyState, setRadioTrack } from './server';
@@ -33,6 +32,7 @@ interface DemoCallProps {
     name: string;
     settings: AppSettings;
     onLeave: () => void;
+    hidden?: boolean;
 }
 
 /** Above this level (0-1 RMS) the visitor's own tile shows them speaking. */
@@ -45,7 +45,7 @@ const pick = <T,>(list: readonly T[]): T | undefined => list[Math.floor(Math.ran
  * call's own components (tiles, control bar, chat) from simulated people; the visitor's
  * microphone, camera and screen work, but only on this page: nothing is sent anywhere.
  */
-export default function DemoCall({ roomId, name, settings, onLeave }: DemoCallProps) {
+export default function DemoCall({ roomId, name, settings, onLeave, hidden = false }: DemoCallProps) {
     const { t } = useTranslation();
     const isDesktopChat = useMediaQuery(DESKTOP_CHAT_QUERY);
     const chatBelowFits = useMediaQuery(CHAT_BELOW_QUERY);
@@ -53,16 +53,6 @@ export default function DemoCall({ roomId, name, settings, onLeave }: DemoCallPr
     const [call, setCall] = useState<CallState | null>(() => callState(roomId));
     const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
     const [chatOpen, setChatOpen] = useState(false);
-    // A text chat picked in the room list opens in this panel, keeping the call on screen.
-    const textInCall = useOpenInCall();
-    useEffect(() => { if (textInCall) { setChatOpen(true); setChatMounted(true); } }, [textInCall]);
-    // Closing the panel or leaving the call goes back to the call's own chat next time.
-    const wasOpen = useRef(false);
-    useEffect(() => {
-        if (wasOpen.current && !chatOpen) openInCall(null);
-        wasOpen.current = chatOpen;
-    }, [chatOpen]);
-    useEffect(() => () => openInCall(null), []);
     // Mounted on first open, as in a call: the composer takes the focus when it mounts.
     const [chatMounted, setChatMounted] = useState(false);
     const [unread, setUnread] = useState(0);
@@ -191,6 +181,23 @@ export default function DemoCall({ roomId, name, settings, onLeave }: DemoCallPr
         if (settings.soundMicFeedback) (deafened ? playUnmuteSound : playMuteSound)();
         setDeafened(d => !d);
     };
+    const toggleMicRef = useRef(toggleMic);
+    toggleMicRef.current = toggleMic;
+    const toggleDeafenRef = useRef(toggleDeafen);
+    toggleDeafenRef.current = toggleDeafen;
+    useEffect(() => {
+        setCallSession({
+            roomId,
+            status: 'connected',
+            micEnabled: micOn,
+            micPending: mic.pending,
+            mayTalk: true,
+            deafened,
+            toggleMic: () => toggleMicRef.current(),
+            toggleDeafen: () => toggleDeafenRef.current(),
+            leave,
+        });
+    }, [roomId, micOn, mic.pending, deafened, leave]);
     const toggleChat = () => {
         setChatMounted(true);
         setChatOpen(open => !open);
@@ -243,7 +250,7 @@ export default function DemoCall({ roomId, name, settings, onLeave }: DemoCallPr
     const focus = useDemoFocus(screens, cameras);
     // As in RoomShell: on a phone held upright the chat sits under the people.
     const chatBelow = chatBelowFits && focus.active && !chatOpen;
-    useEffect(() => { latest.current = { settings, onLeave, chatSeen: chatOpen || chatBelow, t }; });
+    useEffect(() => { latest.current = { settings, onLeave, chatSeen: !hidden && (chatOpen || chatBelow), t }; });
     const nameOf = (identity: string) => people.find(p => p.identity === identity)?.name ?? name;
 
     const tileFor = (p: { identity: string; name: string; bot?: BotDetails }, video?: MediaStream, onClick?: () => void, isCamera = true) => {

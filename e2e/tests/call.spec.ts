@@ -219,7 +219,7 @@ test('a dropped connection gets back into the call, still muted', async ({ brows
     await bob.page.goto(alice.page.url());
     const bobTile = alice.page.locator('.p-tile', { hasText: 'Bob' });
     await expect(bobTile).toBeVisible({ timeout: 20_000 });
-    await bob.page.getByRole('button', { name: 'Mute microphone' }).click();
+    await bob.page.getByRole('main').getByRole('button', { name: 'Mute microphone' }).click();
     await expect(bobTile.getByTitle('Microphone off')).toBeVisible({ timeout: 10_000 });
 
     // Offline until LiveKit gives up on its own reconnect, then the app keeps trying.
@@ -228,7 +228,7 @@ test('a dropped connection gets back into the call, still muted', async ({ brows
     await bob.page.context().setOffline(false);
 
     // Back in the call, not on the home screen, and the microphone is still off.
-    await expect(bob.page.getByRole('button', { name: 'Unmute microphone' })).toBeVisible({ timeout: 45_000 });
+    await expect(bob.page.getByRole('main').getByRole('button', { name: 'Unmute microphone' })).toBeVisible({ timeout: 45_000 });
     expect(new URL(bob.page.url()).pathname).toBe(new URL(alice.page.url()).pathname);
     await expect(bobTile.getByTitle('Microphone off')).toBeVisible({ timeout: 20_000 });
     expect(alice.errors).toEqual([]);
@@ -544,7 +544,7 @@ test('on a stage only the creator speaks until giving someone the floor', async 
     await expect(bobTile.getByTitle('Wants to speak')).toBeVisible();
     await bobTile.click({ button: 'right' });
     await alice.page.getByRole('button', { name: 'Let speak' }).click();
-    await bob.page.getByRole('button', { name: 'Unmute microphone' }).click();
+    await bob.page.getByRole('main').getByRole('button', { name: 'Unmute microphone' }).click();
     await expect.poll(async () => (await media(alice.page)).audio, { timeout: 20_000 }).toBe(1);
     await expect(bobTile.getByTitle('Wants to speak')).toBeHidden();
     // The sidebar now offers to take it back.

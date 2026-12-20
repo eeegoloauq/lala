@@ -25,6 +25,7 @@ import { useTimedValue } from '../../hooks/useTimedValue';
 import { useLongPress } from '../../hooks/useLongPress';
 import { useMyStatus } from '../../lib/presence';
 import { TextChannelList, type TextTarget } from '../text/TextChannelList';
+import { ActiveCallBar } from './ActiveCallBar';
 import { WithStatus } from '../../ui/StatusDot';
 import { StatusMenu } from '../people/StatusMenu';
 import '../settings/settings.css';
@@ -35,7 +36,10 @@ import { IS_TOUCH as isTouchDevice } from '../../lib/env';
 interface ChannelSidebarProps {
     rooms: RoomInfo[];
     roomsError?: string | null;
+    /** The room the user is connected to (even while viewing a text channel). */
     activeRoom: string | null;
+    /** Clicking the active call bar returns to the call view. */
+    onReturnToCall: () => void;
     displayName: string;    // display name shown in footer
     myAvatarUrl?: string | null;
     onRename: (name: string) => void;
@@ -79,6 +83,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
     rooms,
     roomsError,
     activeRoom,
+    onReturnToCall,
     displayName,
     myAvatarUrl,
     onRename,
@@ -262,7 +267,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 ref={channelListRef}
                 onClick={handleUserCardClick}
             >
-                <TextChannelList current={textView} inCall={!!activeRoom} onOpen={onOpenText} />
+                <TextChannelList current={textView} onOpen={onOpenText} />
                 {gated ? <p className="sidebar-gated">{t('rules.roomsLocked')}</p> : (<>
                 <div className="sidebar-section-header">
                     <span className="sidebar-section-title section-title">{t('sidebar.rooms')}</span>
@@ -426,6 +431,15 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 )}
                 </>)}
             </div>
+
+            {/* Active call bar (shown while connected to a room) */}
+            {activeRoom && !gated && (
+                <ActiveCallBar
+                    roomId={activeRoom}
+                    room={rooms.find(r => r.id === activeRoom)}
+                    onReturnToCall={onReturnToCall}
+                />
+            )}
 
             {/* Footer */}
             <div className="sidebar-footer">

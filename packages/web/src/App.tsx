@@ -32,7 +32,7 @@ import { getTemplates, saveTemplate } from './lib/roomTemplates';
 import { resetRoomSession, setModerationInRoom } from './lib/roomStatusStore';
 import { setListedRooms } from './lib/moving';
 import { useTextChatSync } from './hooks/useTextChatSync';
-import { loadChannels, openInCall, RULES_IN_CALL, useChannels, useChannelsFailed, useRulesPending } from './lib/textChat';
+import { loadChannels, useChannels, useChannelsFailed, useRulesPending } from './lib/textChat';
 import { setNotifyContext } from './lib/chatNotify';
 import { useMyStatus } from './lib/presence';
 import { presenceChanged } from './lib/presence';
@@ -126,12 +126,19 @@ export default function App() {
         else setPeopleOpen(open => !open);
     };
     const closePeople = useCallback(() => setPeopleOpen(false), []);
+    // The call we are connected to; stays mounted when switching to a full-screen text chat.
+    const [callRoomId, setCallRoomId] = useState<string | null>(null);
+    useEffect(() => {
+        if (!gated && route.roomId) setCallRoomId(route.roomId);
+    }, [gated, route.roomId]);
+    const activeRoom = gated ? null : (callRoomId ?? route.roomId);
+
     // The call's tiles and menus read server mutes, the floor and the rooms to move people
     // to from the same list as the sidebar.
     useEffect(() => {
-        setModerationInRoom(rooms.find(r => r.id === route.roomId));
+        setModerationInRoom(rooms.find(r => r.id === activeRoom));
         setListedRooms(rooms);
-    }, [rooms, route.roomId]);
+    }, [rooms, activeRoom]);
 
 
     // The server's default theme and the user's accent reach the theme from here.
@@ -144,11 +151,10 @@ export default function App() {
         setThemeInputs({ accent: settings.accentColor });
     }, [setThemeInputs, settings.accentColor]);
 
-    const activeRoom = gated ? null : route.roomId;
-    // Outside a call the main area may show a text chat or the rules; in a call, chats open
-    // in its side panel so the call stays on screen.
-    const textView = rulesPending ? { kind: 'rules' as const } : activeRoom ? null : route.text;
+    // Text chats and rules always take the full main area; an active call stays connected underneath.
+    const textView = rulesPending ? { kind: 'rules' as const } : route.text;
     const textKey = textView?.kind === 'chat' ? textView.id : textView?.kind;
+    const showCall = !!activeRoom && !textView;
 
     // Keep a ref to rooms so the auto-save timer can read latest data
     const roomsRef = useRef(rooms);
@@ -171,16 +177,21 @@ export default function App() {
     }, [activeRoom]);
 
     const handleJoinRoom = (id: string) => {
+        setCallRoomId(id);
         route.navigate('/room/' + id);
         setSidebarOpen(false);
     };
 
+    const handleReturnToCall = useCallback(() => {
+        if (!activeRoom) return;
+        route.navigate('/room/' + activeRoom);
+        setSidebarOpen(false);
+    }, [activeRoom, route]);
+
     const handleOpenText = useCallback((target: TextTarget) => {
         setSidebarOpen(false);
-        // In a call both open in its side panel: picking one never leaves the call.
-        if (activeRoom) openInCall(target.kind === 'rules' ? RULES_IN_CALL : target.id);
-        else route.navigate(target.kind === 'rules' ? '/rules' : `/chat/${target.id}`);
-    }, [activeRoom, route]);
+        route.navigate(target.kind === 'rules' ? '/rules' : `/chat/${target.id}`);
+    }, [route]);
 
     // What chat notifications need from here: settings, Do Not Disturb, names, and a way to open a chat.
     const myStatus = useMyStatus();
@@ -196,10 +207,11 @@ export default function App() {
         });
     }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList]);
 
-    const handleLeave = () => {
-        route.navigate('/');
+    const handleLeave = useCallback(() => {
+        setCallRoomId(null);
         resetRoomSession();
-    };
+        if (route.roomId) route.navigate('/');
+    }, [route]);
 
     const { navigate } = route;
     const handleCreateRoom = useCallback(async (req: NewRoom) => {
@@ -217,6 +229,7 @@ export default function App() {
             maxParticipants: req.maxParticipants || undefined,
             stage: req.stage || undefined,
         });
+        setCallRoomId(room.id);
         navigate('/room/' + room.id);
         setSidebarOpen(false);
     }, [addRoom, navigate]);
@@ -283,25 +296,26 @@ export default function App() {
 
     return (
         <MeContext.Provider value={me}>
-            <div className={`app-layout${!activeRoom && !textView ? ' no-room' : ''}${sidebarHidden ? ' sidebar-hidden' : ''}`}>
+            <div className={`app-layout${!showCall && !textView ? ' no-room' : ''}${sidebarHidden ? ' sidebar-hidden' : ''}`}>
                 <MobileDrawer
                     open={sidebarOpen}
                     side="left"
                     onClose={closeSidebar}
-                    staticOnMobile={!activeRoom && !textView}
+                    staticOnMobile={!showCall && !textView}
                     className="sidebar-wrapper"
                 >
                     <ChannelSidebar
                         rooms={rooms}
                         roomsError={roomsError}
                         activeRoom={activeRoom}
+                        onReturnToCall={handleReturnToCall}
                         displayName={displayName}
                         myAvatarUrl={myAvatar}
                         onRename={setDisplayName}
                         onJoinRoom={handleJoinRoom}
                         onCreateRoom={handleCreateRoom}
                         onOpenSettings={() => { setSettingsOpen(true); setSidebarOpen(false); }}
-                        onClose={activeRoom || textView ? closeSidebar : undefined}
+                        onClose={showCall || textView ? closeSidebar : undefined}
                         onHide={() => updateSettings({ sidebarHidden: true })}
                         volumes={volumes}
                         onVolumeChange={handleVolumeChange}
@@ -340,27 +354,31 @@ export default function App() {
                         ) : <SidebarIcon size={18} />}
                     </button>
 
-                    {activeRoom && <RoomHeader room={rooms.find(r => r.id === activeRoom)} />}
-                    {activeRoom ? (
-                        <RoomView
-                            roomName={activeRoom}
-                            name={displayName}
-                            hashPassword={route.hashPassword}
-                            settings={settings}
-                            onUpdateSettings={updateSettings}
-                            onLeave={handleLeave}
-                            onMoved={handleJoinRoom}
-                            onOpenSettings={() => setSettingsOpen(true)}
-                            volumes={volumes}
-                            onVolumeChange={handleVolumeChange}
-                        />
-                    ) : textView?.kind === 'rules' ? (
+                    {showCall && <RoomHeader room={rooms.find(r => r.id === activeRoom)} />}
+                    {activeRoom && (
+                        <div className="call-host" hidden={!showCall}>
+                            <RoomView
+                                roomName={activeRoom}
+                                name={displayName}
+                                hashPassword={route.hashPassword}
+                                settings={settings}
+                                onUpdateSettings={updateSettings}
+                                onLeave={handleLeave}
+                                onMoved={handleJoinRoom}
+                                onOpenSettings={() => setSettingsOpen(true)}
+                                volumes={volumes}
+                                onVolumeChange={handleVolumeChange}
+                                hidden={!showCall}
+                            />
+                        </div>
+                    )}
+                    {textView?.kind === 'rules' ? (
                         <RulesView onAgreed={handleRulesAgreed} />
                     ) : textView?.kind === 'chat' ? (
                         <TextChannelView key={textKey} channel={textView.id} />
-                    ) : (
+                    ) : !activeRoom ? (
                         <WaveformWelcome rooms={rooms} onJoinRoom={handleJoinRoom} onCreateRoom={handleCreateRoom} />
-                    )}
+                    ) : null}
                 </main>
 
                 {peopleDocked && <PeoplePanel rooms={rooms} displayName={displayName} />}

@@ -18,6 +18,7 @@ import { LockIcon } from './icons/Icons';
 import { playLeaveSound } from '../../lib/sounds';
 import { IS_DEMO } from '../../lib/env';
 import { DelayedLoading } from '../../ui/DelayedLoading';
+import { setCallSession } from '../../lib/roomStatusStore';
 import './RoomView.css';
 
 // The demo build stands in for the call; null in the regular build, which drops the import.
@@ -35,6 +36,8 @@ interface RoomViewProps {
     onOpenSettings: () => void;
     volumes: Map<string, number>;
     onVolumeChange: (identity: string, vol: number) => void;
+    /** True while a text channel covers the main area; the call stays connected. */
+    hidden?: boolean;
 }
 
 /** Join failures that get their own explanation instead of the bare error code. */
@@ -65,7 +68,7 @@ const REJOIN_RETRYABLE = new Set(['server_unavailable', 'server_error']);
 /** Getting back into a call after a drop, and what to restore once in. */
 interface Rejoin { since: number; attempt: number; micMuted: boolean; deafened: boolean }
 
-export function RoomView({ roomName, name, hashPassword, settings, onUpdateSettings, onLeave, onMoved, onOpenSettings, volumes, onVolumeChange }: RoomViewProps) {
+export function RoomView({ roomName, name, hashPassword, settings, onUpdateSettings, onLeave, onMoved, onOpenSettings, volumes, onVolumeChange, hidden = false }: RoomViewProps) {
     const { t } = useTranslation();
     const [connection, setConnection] = useState<{ token: string; url: string; canModerate: boolean } | null>(null);
     const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -422,6 +425,26 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
         }
     };
 
+    // Register a placeholder session while connecting or rejoining so the sidebar bar
+    // shows status and lets the user leave cleanly before RoomShell mounts.
+    const onLeaveRef = useRef(onLeave);
+    onLeaveRef.current = onLeave;
+    useEffect(() => {
+        if (connection && !(e2eeSetup && encryptedRoom !== room)) return;
+        if (errorCode || needsPassword) { setCallSession(null); return; }
+        setCallSession({
+            roomId: roomName,
+            status: rejoining ? 'reconnecting' : 'connecting',
+            micEnabled: false,
+            micPending: true,
+            mayTalk: false,
+            deafened: startDeafened,
+            toggleMic: () => {},
+            toggleDeafen: () => {},
+            leave: () => onLeaveRef.current(),
+        });
+    }, [roomName, connection, e2eeSetup, encryptedRoom, room, errorCode, needsPassword, rejoining, startDeafened]);
+
     // Password prompt
     if (needsPassword) {
         return (
@@ -534,7 +557,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
         return (
             <div className="main-content">
                 <Suspense fallback={null}>
-                    <DemoCall roomId={roomName} name={name} settings={settings} onLeave={onLeave} />
+                    <DemoCall roomId={roomName} name={name} settings={settings} onLeave={onLeave} hidden={hidden} />
                 </Suspense>
             </div>
         );
@@ -557,7 +580,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
                 onDisconnected={handleDisconnected}
                 style={{ height: '100%' }}
             >
-                <RoomShell canModerate={connection.canModerate} name={name} onMoved={onMoved} startDeafened={startDeafened} onOpenSettings={onOpenSettings} settings={settings} onUpdateSettings={onUpdateSettings} volumes={volumes} onVolumeChange={onVolumeChange} />
+                <RoomShell canModerate={connection.canModerate} name={name} onMoved={onMoved} startDeafened={startDeafened} hidden={hidden} onOpenSettings={onOpenSettings} settings={settings} onUpdateSettings={onUpdateSettings} volumes={volumes} onVolumeChange={onVolumeChange} />
             </LiveKitRoom>
         </div>
     );

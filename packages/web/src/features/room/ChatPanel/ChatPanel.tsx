@@ -6,11 +6,6 @@ import { MessageList, type ChatEntry } from './MessageList';
 import { ChatComposer } from './ChatComposer';
 import { useFloatingPanel, RESIZE_DIRS } from './useFloatingPanel';
 import { useStagedFiles } from './useStagedFiles';
-import { openInCall, RULES_IN_CALL, useChannels, useOpenInCall } from '../../../lib/textChat';
-import { TextChannelView } from '../../text/TextChannelView';
-import { RulesView } from '../../text/RulesView';
-import { HashIcon } from '../../text/icons';
-import { PinsButton } from '../../text/PinsButton';
 import type { MentionCandidate, StagedFile } from './composerTools';
 import './chat-panel.css';
 
@@ -46,9 +41,6 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
     const panelRef = useRef<HTMLDivElement>(null);
     const overlay = placement === 'overlay';
     const { startDrag, startResize } = useFloatingPanel(panelRef, overlay);
-    // A text chat picked in the room list shows here instead of the call's chat until closed.
-    const textChannel = useOpenInCall();
-    const channelName = useChannels()?.find(c => c.id === textChannel)?.name;
     const [fileError, showFileError] = useTimedValue<string>(5000);
     const [dragActive, setDragActive] = useState(false);
     // Counted so enter/leave pairs bubbling from child elements don't make the drop overlay flicker.
@@ -74,7 +66,7 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
         }
     };
 
-    const draggingFiles = (e: React.DragEvent) => !textChannel && !!stageFiles && e.dataTransfer.types.includes('Files');
+    const draggingFiles = (e: React.DragEvent) => !!stageFiles && e.dataTransfer.types.includes('Files');
 
     return (
         <div
@@ -94,7 +86,7 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
                 if (dragDepth.current === 0) setDragActive(false);
             }}
             onDrop={(e) => {
-                if (!stageFiles || textChannel) return;
+                if (!stageFiles) return;
                 e.preventDefault();
                 dragDepth.current = 0;
                 setDragActive(false);
@@ -112,27 +104,17 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
             ))}
 
             {placement !== 'inline' && <div className="cp-header" onMouseDown={overlay ? startDrag : undefined}>
-                {textChannel ? (
-                    <span className="cp-header-text">
-                        <button className="cp-back" onMouseDown={e => e.stopPropagation()} onClick={() => openInCall(null)} title={t('chat.backToCall')} aria-label={t('chat.backToCall')}>←</button>
-                        {textChannel === RULES_IN_CALL ? t('rules.title') : <><HashIcon size={14} />{channelName}</>}
-                    </span>
-                ) : <span>{t('chat.title')}</span>}
-                {textChannel && textChannel !== RULES_IN_CALL && (
-                    <span className="cp-header-tools" onMouseDown={e => e.stopPropagation()}><PinsButton channel={textChannel} myIdentity={localIdentity} /></span>
-                )}
+                <span>{t('chat.title')}</span>
                 {onClose && (
                     <button className="cp-close" onMouseDown={e => e.stopPropagation()} onClick={onClose} title={t('chat.close')} aria-label={t('chat.close')}>✕</button>
                 )}
             </div>}
 
-            {textChannel === RULES_IN_CALL ? <RulesView compact /> : textChannel ? <TextChannelView key={textChannel} channel={textChannel} compact /> : (<>
             <MessageList entries={entries} localIdentity={localIdentity} onCancelFile={onCancelFile} />
 
             {fileError && <div className="cp-rate-limit">{fileError}</div>}
 
             <ChatComposer send={sendWithFiles} isSending={isSending} mayChat={mayChat} staged={stagedFiles} mentions={mentions} />
-            </>)}
         </div>
     );
 }

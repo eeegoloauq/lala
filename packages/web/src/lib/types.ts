@@ -53,6 +53,7 @@ export type {
     ChatEvent,
     ChatReplyPreview,
     PinsResponse,
+    SearchMessagesResponse,
 } from '@lala/shared';
 
 /** What the create-room form and room templates produce; the keys are derived before sending. */

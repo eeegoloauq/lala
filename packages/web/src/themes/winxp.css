@@ -188,6 +188,18 @@
 [data-theme="winxp"] .tc-header-icon {
   color: rgba(255, 255, 255, 0.85);
 }
+[data-theme="winxp"] .tc-search {
+  background: #ffffff;
+  border-color: #7f9db9;
+  color: #555555;
+  text-shadow: none;
+}
+[data-theme="winxp"] .tc-search-input {
+  color: #000000;
+}
+[data-theme="winxp"] .tc-header-btn.active {
+  color: #ffffff;
+}
 [data-theme="winxp"] .room-header-listens {
   color: #ffe08a;
 }

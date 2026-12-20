@@ -7,7 +7,6 @@ import { ConnectionState, Track } from 'livekit-client';
 import { VideoGrid } from './VideoGrid/VideoGrid';
 import { FocusLayout } from './FocusLayout/FocusLayout';
 import { ControlBar } from './ControlBar/ControlBar';
-import { openInCall, useOpenInCall } from '../../lib/textChat';
 import { ChatPanel, CHAT_BELOW_QUERY, DESKTOP_CHAT_QUERY } from './ChatPanel/ChatPanel';
 import type { ChatPlacement } from './ChatPanel/ChatPanel';
 import type { MentionCandidate } from './ChatPanel/composerTools';
@@ -24,7 +23,7 @@ import { useRoomKeyboard } from '../../hooks/useRoomKeyboard';
 import { useLocalControls } from './hooks/useLocalControls';
 import { useScreenShare, getScreenShareQuality, screenShareFailure } from './hooks/useScreenShare';
 import type { ScreenShareQuality, ScreenShareFailure } from './hooks/useScreenShare';
-import { useAvatarMap } from '../../lib/roomStatusStore';
+import { setCallSession, useAvatarMap } from '../../lib/roomStatusStore';
 import { useRoomStatusSync } from './hooks/useRoomStatusSync';
 import { useChatEntries } from './hooks/useChatEntries';
 import { useRoomAnnouncements } from './hooks/useRoomAnnouncements';
@@ -35,6 +34,7 @@ import { useReconnectingBanner } from './hooks/useReconnectingBanner';
 import { useListeningBotsNotice } from './hooks/useListeningBots';
 import { useChatDraft } from '../../lib/roomStatusStore';
 import { EarIcon } from './icons/Icons';
+import { MICROPHONE, canPublishSource } from './lib/permissions';
 import { RoomUIProvider } from './RoomUIContext';
 import type { AppSettings } from '../settings/types';
 import { IS_ELECTRON as isElectron } from '../../lib/env';
@@ -49,6 +49,8 @@ interface RoomShellProps {
     name: string;  // display name — used to call setName on join/change
     /** Back in after a dropped connection that was deafened: stays deafened. */
     startDeafened?: boolean;
+    /** True while the user is viewing a text channel with the call running in the background. */
+    hidden?: boolean;
     onOpenSettings?: () => void;
     onMoved: (roomId: string) => void;
     settings: AppSettings;
@@ -57,19 +59,9 @@ interface RoomShellProps {
     onVolumeChange: (identity: string, vol: number) => void;
 }
 
-export function RoomShell({ canModerate, name, startDeafened = false, onOpenSettings, onMoved, settings, onUpdateSettings, volumes, onVolumeChange }: RoomShellProps) {
+export function RoomShell({ canModerate, name, startDeafened = false, hidden = false, onOpenSettings, onMoved, settings, onUpdateSettings, volumes, onVolumeChange }: RoomShellProps) {
     const { t } = useTranslation();
     const [chatOpen, setChatOpen] = useState(false);
-    // A text chat picked in the room list opens in this panel, keeping the call on screen.
-    const textInCall = useOpenInCall();
-    useEffect(() => { if (textInCall) setChatOpen(true); }, [textInCall]);
-    // Closing the panel or leaving the call goes back to the call's own chat next time.
-    const wasOpen = useRef(false);
-    useEffect(() => {
-        if (wasOpen.current && !chatOpen) openInCall(null);
-        wasOpen.current = chatOpen;
-    }, [chatOpen]);
-    useEffect(() => () => openInCall(null), []);
     const [audioMuted, setAudioMuted] = useState(startDeafened);
     const [screenShareModalOpen, setScreenShareModalOpen] = useState(false);
     const [focusedIdentity, setFocusedIdentity] = useState<string | null>(null);
@@ -157,14 +149,13 @@ export function RoomShell({ canModerate, name, startDeafened = false, onOpenSett
     const chatBelow = chatBelowFits && focusOn && !chatOpen;
 
     const openCallChat = useCallback(() => {
-        openInCall(null);
         setChatOpen(true);
     }, []);
 
     const { unreadCount, resetUnread } = useChatNotifications(
         settings,
         messages,
-        chatOpen || chatBelow,
+        !hidden && (chatOpen || chatBelow),
         localParticipant.identity,
         fileTransfers,
         openCallChat,
@@ -245,6 +236,34 @@ export function RoomShell({ canModerate, name, startDeafened = false, onOpenSett
         });
     }, [audioMuted, isMicrophoneEnabled, localParticipant]);
 
+    const mayTalk = canPublishSource(useLocalParticipantPermissions(), MICROPHONE);
+    const micToggleRef = useRef(mic.toggle);
+    micToggleRef.current = mic.toggle;
+    const deafenToggleRef = useRef(handleToggleAudio);
+    deafenToggleRef.current = handleToggleAudio;
+    const leaveCallRef = useRef(() => { void room.disconnect(); });
+    leaveCallRef.current = () => { void room.disconnect(); };
+
+    const callStatus = connectionState === ConnectionState.Connected
+        ? 'connected'
+        : connectionState === ConnectionState.Reconnecting
+            ? 'reconnecting'
+            : 'connecting';
+
+    useEffect(() => {
+        setCallSession({
+            roomId: room.name,
+            status: callStatus,
+            micEnabled: mic.enabled,
+            micPending: mic.pending,
+            mayTalk,
+            deafened: audioMuted,
+            toggleMic: () => micToggleRef.current(),
+            toggleDeafen: () => deafenToggleRef.current(),
+            leave: () => leaveCallRef.current(),
+        });
+    }, [room.name, callStatus, mic.enabled, mic.pending, mayTalk, audioMuted]);
+
     useRoomKeyboard({
         onMicToggle: mic.toggle,
         onCamToggle: cam.toggle,
@@ -252,9 +271,9 @@ export function RoomShell({ canModerate, name, startDeafened = false, onOpenSett
         onChat: handleOpenChat,
         onFullscreen: handleFullscreen,
         onScreenShare: handleScreenShareToggle,
-        onEscape: () => setChatOpen(false),
+        onEscape: () => { if (!hidden) setChatOpen(false); },
         pttKey: settings.pushToTalk ? settings.pushToTalkKey : undefined,
-        enabled: settings.shortcutsEnabled,
+        enabled: settings.shortcutsEnabled && !hidden,
         keyMic: settings.keyMic,
         keyCam: settings.keyCam,
         keyDeafen: settings.keyDeafen,

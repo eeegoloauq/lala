@@ -408,6 +408,13 @@ export interface ChatReplyPreview {
 /** Response from GET /api/chats/:id/pins (at most 50, newest pin first). */
 export interface PinsResponse { messages: ChatMessage[]; }
 
+/** Response from GET /api/chats/:id/search?q=<query>&limit=<n>; newest first. */
+export interface SearchMessagesResponse {
+    messages: ChatMessage[];
+    /** Whether more matches existed beyond `limit`. */
+    more: boolean;
+}
+
 /** Response from GET /api/chats/:id/messages?before=<id>&limit=<n>; oldest first. */
 export interface MessagesResponse {
     messages: ChatMessage[];

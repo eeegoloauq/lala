@@ -22,6 +22,10 @@ export const MAX_REACTIONS = 20;
 export const MAX_PINS = 50;
 export const MAX_MENTIONS = 50;
 export const PREVIEW_LENGTH = 200;
+export const MAX_SEARCH_QUERY = 200;
+export const MAX_SEARCH_RESULTS = 50;
+export const MAX_SEARCH_SCAN = 20_000;
+export const SEARCH_BATCH = 500;
 
 export const MESSAGE_ID = /^\d{1,16}-\d{1,10}$/;
 /** One emoji, possibly with modifiers and joiners: what a reaction may be. */
@@ -93,6 +97,39 @@ export async function listMessages(chat: string, before: string | undefined, lim
     const raw = await redis().xrevrange(streamKey(chat), before ? `(${before}` : '+', '-', 'COUNT', limit + 1) as Entry[];
     const entries = raw.slice(0, limit).map(fromEntry).filter((e) => e !== undefined).reverse();
     return { messages: await present(chat, entries), more: raw.length > limit };
+}
+
+/** Case-insensitive match against a message's text or attachment filenames. */
+export function matchesQuery(message: StoredMessage, needle: string): boolean {
+    if (message.text.toLowerCase().includes(needle)) return true;
+    return !!message.attachments?.some((a) => a.name.toLowerCase().includes(needle));
+}
+
+/** Scans the chat stream newest-first for messages matching `query`. */
+export async function searchMessages(chat: string, query: string, limit: number): Promise<{ messages: ChatMessage[]; more: boolean }> {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return { messages: [], more: false };
+    const matches: Array<[string, StoredMessage]> = [];
+    let cursor = '+';
+    let scanned = 0;
+
+    while (scanned < MAX_SEARCH_SCAN && matches.length <= limit) {
+        const count = Math.min(SEARCH_BATCH, MAX_SEARCH_SCAN - scanned);
+        const raw = await redis().xrevrange(streamKey(chat), cursor, '-', 'COUNT', count) as Entry[];
+        if (raw.length === 0) break;
+        scanned += raw.length;
+        for (const entry of raw) {
+            const parsed = fromEntry(entry);
+            if (parsed && matchesQuery(parsed[1], needle)) {
+                matches.push(parsed);
+                if (matches.length > limit) break;
+            }
+        }
+        if (raw.length < count) break;
+        cursor = `(${raw[raw.length - 1][0]}`;
+    }
+
+    return { messages: await present(chat, matches.slice(0, limit)), more: matches.length > limit };
 }
 
 /** A message from the stream, or its pinned copy once the stream has let it go. */

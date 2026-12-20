@@ -37,6 +37,20 @@ const botsStore = createStore<Map<string, BotDetails>>(new Map());
 // Text a profile card asks the chat composer to take (a bot command); the composer clears it.
 const chatDraftStore = createStore<string | null>(null);
 
+/** Live state and controls of the active call, for the sidebar's active-call bar. */
+export interface CallSession {
+    roomId: string;
+    status: 'connecting' | 'connected' | 'reconnecting';
+    micEnabled: boolean;
+    micPending: boolean;
+    mayTalk: boolean;
+    deafened: boolean;
+    toggleMic: () => void;
+    toggleDeafen: () => void;
+    leave: () => void;
+}
+const callSessionStore = createStore<CallSession | null>(null);
+
 // ---- Writers — called from room-lifetime hooks (RoomShell subtree) ----
 
 export function setSpeakingUsers(identities: string[]): void {
@@ -87,6 +101,11 @@ export function requestChatDraft(text: string | null): void {
     chatDraftStore.set(text);
 }
 
+/** Publishes the active call's state and controls for the sidebar bar. */
+export function setCallSession(session: CallSession | null): void {
+    callSessionStore.set(session);
+}
+
 /** Replaces the avatar map; a map with the same entries keeps the old one, so nothing re-renders. */
 export function setAvatars(next: Map<string, string>): void {
     const current = avatarStore.get();
@@ -104,6 +123,7 @@ export function resetRoomSession(): void {
     liveParticipantsStore.set(new Map());
     botsStore.set(new Map());
     chatDraftStore.set(null);
+    callSessionStore.set(null);
     clearPendingBots();
 }
 
@@ -152,4 +172,8 @@ export function useBotDetails(identity: string): BotDetails | undefined {
 
 export function useChatDraft(): string | null {
     return useSyncExternalStore(chatDraftStore.subscribe, chatDraftStore.get);
+}
+
+export function useCallSession(): CallSession | null {
+    return useSyncExternalStore(callSessionStore.subscribe, callSessionStore.get);
 }

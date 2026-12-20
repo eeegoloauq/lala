@@ -28,8 +28,6 @@ interface TextChatState {
     pins: Record<string, ChatMessage[]>;
     /** The message to bring into view and highlight, after a jump to it. */
     focus: { channel: string; id: string; at: number } | null;
-    /** The chat shown in a call's chat panel instead of the call's own chat. */
-    openInCall: string | null;
 }
 
 const READ_KEY = 'lala_chat_read';
@@ -44,7 +42,7 @@ function loadRead(): Record<string, string> {
     }
 }
 
-const store = createStore<TextChatState>({ channels: null, mentions: [], read: loadRead(), history: {}, pins: {}, focus: null, openInCall: null });
+const store = createStore<TextChatState>({ channels: null, mentions: [], read: loadRead(), history: {}, pins: {}, focus: null });
 const update = (patch: Partial<TextChatState>) => store.set({ ...store.get(), ...patch });
 
 /** Orders message IDs (`<ms>-<seq>`, as Redis stream IDs are) by time. */
@@ -284,12 +282,6 @@ export async function agreeToRules(): Promise<void> {
     update({ rules: { ...rules, accepted: true } });
 }
 
-/** What `openInCall` takes to show the rules in the call's panel. */
-export const RULES_IN_CALL = ':rules';
-
-/** Shows a chat (or the rules) in the call's chat panel; null: the call's own chat again. */
-export const openInCall = (channel: string | null) => update({ openInCall: channel });
-
 const useTextChat = () => useSyncExternalStore(store.subscribe, store.get);
 
 export const useChannels = () => useSyncExternalStore(store.subscribe, () => store.get().channels);
@@ -297,7 +289,6 @@ export const useRules = () => useSyncExternalStore(store.subscribe, () => store.
 export const useChannelsFailed = () => useSyncExternalStore(store.subscribe, () => !!store.get().channelsFailed);
 export const useFocusTarget = () => useSyncExternalStore(store.subscribe, () => store.get().focus);
 export const usePins = (channel: string) => useSyncExternalStore(store.subscribe, () => store.get().pins[channel]);
-export const useOpenInCall = () => useSyncExternalStore(store.subscribe, () => store.get().openInCall);
 
 export function useHistory(channel: string): ChannelHistory | undefined {
     return useSyncExternalStore(store.subscribe, () => store.get().history[channel]);
