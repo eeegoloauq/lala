@@ -157,20 +157,13 @@ export const ChannelSidebar = memo(function ChannelSidebar({
         for (const room of rooms) {
             const isActive = room.id === activeRoom;
             const useLive = isActive && live.roomId === room.id && live.participants.size > 0;
-            let list: Array<{ identity: string; name: string }>;
-            if (useLive) {
-                list = Array.from(live.participants.entries()).map(([id, name]) => ({ identity: id, name }));
-            } else {
-                list = room.participants.filter(p => p.identity !== identity);
-                // Show ourselves immediately on switch (matching useParticipants order: local first).
-                if (isActive && identity) {
-                    list = [{ identity, name: displayName || t('sidebar.anonymous') }, ...list];
-                }
-            }
+            const list = useLive
+                ? Array.from(live.participants.entries()).map(([id, name]) => ({ identity: id, name }))
+                : room.participants;
             map.set(room.id, list);
         }
         return map;
-    }, [rooms, activeRoom, live, identity, displayName, t]);
+    }, [rooms, activeRoom, live]);
 
     useEffect(() => {
         if (renaming) renameInputRef.current?.focus();
@@ -355,7 +348,6 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                                         name={p.name}
                                         roomId={room.id}
                                         isActiveRoom={isActiveRoom}
-                                        isSelf={p.identity === identity}
                                         serverMuted={room.serverMutedParticipants?.includes(p.identity) ?? false}
                                         staticMuted={room.mutedParticipants?.includes(p.identity) ?? false}
                                         staticDeafened={room.deafenedParticipants?.includes(p.identity) ?? false}

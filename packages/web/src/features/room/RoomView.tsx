@@ -430,7 +430,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
     onLeaveRef.current = onLeave;
     useEffect(() => {
         if (connection && !(e2eeSetup && encryptedRoom !== room)) return;
-        if (errorCode || needsPassword) { setCallSession(null); return; }
+        if (errorCode || needsPassword || (!connection && !rejoining)) { setCallSession(null); return; }
         setCallSession({
             roomId: roomName,
             status: rejoining ? 'reconnecting' : 'connecting',

@@ -79,24 +79,24 @@ export const PeoplePanel = memo(function PeoplePanel({ rooms, displayName, onClo
                 )}
             </div>
             <div className="people-list">
-                <Group title={t('people.online')} people={groups.online} myIdentity={myIdentity} />
-                <Group title={t('people.offline')} people={groups.offline} myIdentity={myIdentity} />
+                <Group title={t('people.online')} people={groups.online} />
+                <Group title={t('people.offline')} people={groups.offline} />
             </div>
         </aside>
     );
 });
 
-function Group({ title, people, myIdentity }: { title: string; people: Person[]; myIdentity?: string }) {
+function Group({ title, people }: { title: string; people: Person[] }) {
     if (people.length === 0) return null;
     return (
         <section className="people-group" aria-label={title}>
             <h2 className="section-title people-group-title">{title} — {people.length}</h2>
-            {people.map(p => <PersonRow key={p.identity} person={p} isSelf={p.identity === myIdentity} />)}
+            {people.map(p => <PersonRow key={p.identity} person={p} />)}
         </section>
     );
 }
 
-const PersonRow = memo(function PersonRow({ person, isSelf }: { person: Person; isSelf: boolean }) {
+const PersonRow = memo(function PersonRow({ person }: { person: Person }) {
     const { t } = useTranslation();
     const avatar = useAvatarForIdentity(person.identity);
     const isBot = isBotIdentity(person.identity);
@@ -119,7 +119,6 @@ const PersonRow = memo(function PersonRow({ person, isSelf }: { person: Person; 
                 <span className="people-row-name">
                     <span className="person-name">{person.name}</span>
                     {isBot && <BotBadge />}
-                    {isSelf && <span className="person-you">{t('sidebar.you')}</span>}
                 </span>
                 {person.activity && (
                     <span className="people-row-activity" title={person.activity.kind === 'playing'

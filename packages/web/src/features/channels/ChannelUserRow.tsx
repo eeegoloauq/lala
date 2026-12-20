@@ -15,7 +15,6 @@ export interface ChannelUserRowProps {
      *  whether we trust the live (store-backed) mute/deafen state or fall back to
      *  the last known SSE snapshot for a room we're not in. */
     isActiveRoom: boolean;
-    isSelf: boolean;
     /** Server-side (admin) mic mute — always from the SSE room snapshot, not store. */
     serverMuted: boolean;
     /** Fallback mute/deafen state from the SSE room snapshot (used for rooms we
@@ -44,7 +43,6 @@ export const ChannelUserRow = memo(function ChannelUserRow({
     name,
     roomId,
     isActiveRoom,
-    isSelf,
     serverMuted,
     staticMuted,
     staticDeafened,
@@ -90,9 +88,6 @@ export const ChannelUserRow = memo(function ChannelUserRow({
             </div>
             <span className="person-name">{name}</span>
             {isBot && <BotBadge />}
-            {isSelf && (
-                <span className="person-you">{t('sidebar.you')}</span>
-            )}
             <span className="channel-user-indicators">
                 {listens && <ListensMark size={11} />}
                 {isBot && speaking && <LevelMeter />}

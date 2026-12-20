@@ -28,10 +28,11 @@ export function ActiveCallBar({ roomId, room, onReturnToCall }: ActiveCallBarPro
     const { t } = useTranslation();
     const session = useCallSession();
     const active = session?.roomId === roomId ? session : null;
-    const status = active?.status ?? 'connecting';
-    const quality = active?.quality ?? null;
     const [statsAnchor, setStatsAnchor] = useState<DOMRect | null>(null);
     const closeStats = useCallback(() => setStatsAnchor(null), []);
+    if (!active) return null;
+    const status = active.status;
+    const quality = active.quality ?? null;
     const statusLabel = status === 'connected'
         ? t('activeCall.connected')
         : status === 'reconnecting'

@@ -69,12 +69,6 @@
     white-space: nowrap;
 }
 
-.person-you {
-    font-size: 10.5px;
-    color: var(--text-muted);
-    flex-shrink: 0;
-}
-
 /* ✕ in a panel's header; the room list shows its own only on phones. */
 .panel-close {
     align-items: center;
