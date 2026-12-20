@@ -22,10 +22,12 @@ export function AudioSection({ headerRef, settings, onUpdate }: AudioSectionProp
   ], [t]);
 
   const QUALITY_OPTIONS: SelectOption[] = useMemo(() => [
+    { value: 'telephone', label: t('settings.telephone') },
     { value: 'speech', label: t('settings.speech') },
     { value: 'music', label: t('settings.music') },
     { value: 'musicHighQuality', label: t('settings.musicHQ') },
     { value: 'musicHighQualityStereo', label: t('settings.musicHQStereo') },
+    { value: 'musicUltraStereo', label: t('settings.musicUltraStereo') },
   ], [t]);
 
   return (
