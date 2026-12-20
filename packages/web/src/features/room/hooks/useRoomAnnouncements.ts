@@ -18,7 +18,8 @@ function parseModerationEvent(payload: Uint8Array): ModerationEvent | null {
     try {
         const e = JSON.parse(new TextDecoder().decode(payload));
         const valid = ACTIONS.has(e?.action) && [e.target, e.targetName, e.byName].every(v => typeof v === 'string')
-            && (e.action !== 'moved' || (typeof e.to?.id === 'string' && typeof e.to?.name === 'string'));
+            && (e.action !== 'moved' || (typeof e.to?.id === 'string' && typeof e.to?.name === 'string'))
+            && (e.mute === undefined || typeof e.mute === 'boolean');
         return valid ? e : null;
     } catch {
         return null;
@@ -62,8 +63,8 @@ export function useRoomAnnouncements(
         const movedBy = takeMovedBy(room.name);
         addSystem(movedBy ? t('system.movedYou', { by: movedBy }) : t('system.youJoined'), 'self-join');
     });
-    const moved = useEffectEvent((roomId: string, by: string) => {
-        noteMovedBy(roomId, by);
+    const moved = useEffectEvent((roomId: string, by: string, mute?: boolean) => {
+        noteMovedBy(roomId, by, mute === true);
         onMoved(roomId);
     });
     useEffect(() => {
@@ -127,7 +128,7 @@ export function useRoomAnnouncements(
             if (event.action === 'added') addedRef.current.add(event.target);
             // The server checked that this client may join there; the switch is an ordinary join.
             if (event.action === 'moved' && event.to && event.target === room.localParticipant.identity) {
-                moved(event.to.id, event.byName);
+                moved(event.to.id, event.byName, event.mute);
                 return;
             }
             const key = event.action === 'left' ? 'system.left'

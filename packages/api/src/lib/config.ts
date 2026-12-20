@@ -70,6 +70,13 @@ export interface ConfigRules {
     required: boolean;
 }
 
+export interface ConfigAfk {
+    /** ID of the configured room to move idle people into. */
+    roomId: string;
+    /** Minutes after going idle before moving (0 moves immediately when idle). */
+    afterMinutes: number;
+}
+
 export interface Config {
     /** Shown at the top of the room list. */
     name: string;
@@ -81,6 +88,8 @@ export interface Config {
     createRooms: Level | 'nobody';
     defaults: Rights;
     rooms: ConfigRoom[];
+    /** Optional room idle people are moved to with their microphone off. */
+    afk?: ConfigAfk;
     /** Keyed by identity (`bot-<key>`). */
     bots: Map<string, BotConfig>;
     chats: ConfigChat[];
@@ -153,7 +162,7 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
         Object.fromEntries(RIGHTS.map((r) => [r, value[r] === undefined ? base[r] : oneOf(value[r], `${path}.${r}`, LEVELS)])) as Rights;
 
     const top = object(raw ?? {}, 'config');
-    known(top, 'config', ['name', 'theme', 'users', 'guests', 'defaults', 'rooms', 'bots', 'chats', 'rules', 'chatHistory', 'chatFiles']);
+    known(top, 'config', ['name', 'theme', 'users', 'guests', 'defaults', 'rooms', 'afk', 'bots', 'chats', 'rules', 'chatHistory', 'chatFiles']);
     const serverName = top.name === undefined ? OPEN.name : typeof top.name === 'string' ? top.name.trim() : '';
     if (!serverName || serverName.length > 50) fail('name', 'expected a name of 1 to 50 characters');
 
@@ -341,8 +350,25 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
     const space = bytes(filesRaw.space, 'chatFiles.space', OPEN.chatFiles.space);
     const maxFile = filesRaw.maxFile === undefined ? OPEN.chatFiles.maxFile : bytes(filesRaw.maxFile, 'chatFiles.maxFile', space);
 
+    let afk: ConfigAfk | undefined;
+    if (top.afk !== undefined) {
+        const afkRaw = object(top.afk, 'afk');
+        known(afkRaw, 'afk', ['room', 'after']);
+        const roomName = typeof afkRaw.room === 'string' ? afkRaw.room.trim() : '';
+        if (!roomName) fail('afk.room', 'expected the name of a room listed under rooms');
+        const target = rooms.find((r) => r.id === configRoomId(roomName));
+        if (!target) fail('afk.room', `"${roomName}" is not a room listed under rooms`);
+        if (target!.password) fail('afk.room', `"${roomName}" has a password; people cannot be moved into a password room`);
+        const afterMinutes = afkRaw.after === undefined
+            ? 5
+            : Number.isInteger(afkRaw.after) && (afkRaw.after as number) >= 0 && (afkRaw.after as number) <= 1440
+                ? afkRaw.after as number
+                : fail('afk.after', 'expected a whole number of minutes from 0 to 1440');
+        afk = { roomId: target!.id, afterMinutes };
+    }
+
     return {
-        name: serverName, theme, users, guests: (top.guests as boolean | undefined) ?? true, createRooms, defaults, rooms, bots,
+        name: serverName, theme, users, guests: (top.guests as boolean | undefined) ?? true, createRooms, defaults, rooms, afk, bots,
         chats, rules, chatHistory, chatFiles: { space, maxFile },
     };
 }
@@ -372,7 +398,7 @@ export function loadConfig(): void {
     } catch (err) {
         throw new ConfigError(`${path}: ${(err as Error).message}`);
     }
-    console.log(`[config] ${loaded.users.size} IDs, ${loaded.rooms.length} rooms, ${loaded.chats.length} chats${loaded.rules ? ', rules' : ''}, ${loaded.bots.size} bots, guests ${loaded.guests ? 'allowed' : 'not allowed'}`);
+    console.log(`[config] ${loaded.users.size} IDs, ${loaded.rooms.length} rooms${loaded.afk ? ' (AFK enabled)' : ''}, ${loaded.chats.length} chats${loaded.rules ? ', rules' : ''}, ${loaded.bots.size} bots, guests ${loaded.guests ? 'allowed' : 'not allowed'}`);
 }
 
 export const config = (): Config => loaded;

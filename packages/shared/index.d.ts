@@ -333,6 +333,7 @@ export interface ModerationEvent {
     byName: string;
     listens?: boolean;  // on `added`: the bot will hear and see the call
     to?: { id: string; name: string };  // on `moved`: the room the target's client switches to
+    mute?: boolean;     // on `moved`: the target joins the room with their microphone off
 }
 
 /** Response from GET /api/access. POST /api/access takes `{ password }` or `{ invite }` and sets the session cookie. */

@@ -26,11 +26,20 @@ export const moveTargetsInList = (fromId: string, identity: string) => moveTarge
 
 // Who moved this client, shown once in the room it was moved to.
 let movedBy: { roomId: string; name: string } | null = null;
-export function noteMovedBy(roomId: string, name: string): void { movedBy = { roomId, name }; }
+let movedMuted: string | null = null;
+export function noteMovedBy(roomId: string, name: string, mute = false): void {
+    movedBy = { roomId, name };
+    movedMuted = mute ? roomId : null;
+}
 export function takeMovedBy(roomId: string): string | null {
     const moved = movedBy;
     movedBy = null;
     return moved?.roomId === roomId ? moved.name : null;
+}
+export function takeMovedMuted(roomId: string): boolean {
+    const muted = movedMuted === roomId;
+    if (muted) movedMuted = null;
+    return muted;
 }
 
 const MOVE_ERRORS = ['banned', 'not_allowed', 'room_full', 'not_found'];

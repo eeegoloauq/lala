@@ -18,6 +18,7 @@ import { LockIcon } from './icons/Icons';
 import { playLeaveSound } from '../../lib/sounds';
 import { IS_DEMO } from '../../lib/env';
 import { setCallSession } from '../../lib/roomStatusStore';
+import { takeMovedMuted } from '../../lib/moving';
 import './RoomView.css';
 
 // The demo build stands in for the call; null in the regular build, which drops the import.
@@ -358,7 +359,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
         const rejoin = rejoinRef.current;
         rejoinRef.current = null;
         setRejoining(false);
-        const startMuted = settingsRef.current.pushToTalk || !!rejoin?.micMuted || !!rejoin?.deafened;
+        const startMuted = settingsRef.current.pushToTalk || !!rejoin?.micMuted || !!rejoin?.deafened || takeMovedMuted(roomName);
 
         // A listener on a stage may not publish a microphone; asking would only be refused.
         if (!canPublishSource(participant.permissions, MICROPHONE)) {
@@ -386,7 +387,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
         participant.setMicrophoneEnabled(true, audioOptions).catch(err => {
             console.warn('[RoomView] Microphone publish failed:', err instanceof Error ? err.message : err);
         });
-    }, [room, audioOptions]);
+    }, [room, roomName, audioOptions]);
 
     // Every way out of a call ends here: the leave button, a kick or ban, the room's end,
     // and a drop, which tries to get back in instead.

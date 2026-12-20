@@ -48,7 +48,7 @@ async function announce(ctx: Context, action: ModerationEvent['action'], targetN
  * token route makes, so a move doesn't send someone to a room that turns them away.
  * A password room is never a destination: the server can't give anyone its key.
  */
-async function refuseMove(target: string, to: RoomState): Promise<{ status: number; error: string } | null> {
+export async function refuseMove(target: string, to: RoomState): Promise<{ status: number; error: string } | null> {
     if (to.password) return { status: 400, error: 'password_room' };
     if (!can(target, to, 'join')) return { status: 403, error: 'not_allowed' };
     const ip = isModerator(target, to) ? undefined : await lastIpOf(target) ?? undefined;

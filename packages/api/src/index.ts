@@ -21,6 +21,7 @@ import { loadRules, requireRules } from './lib/rules';
 import { initFiles, sweepFiles } from './lib/chatFiles';
 import { messageExists, sweepChats } from './lib/chats';
 import { sweepPresence } from './lib/presence';
+import { sweepAfk } from './lib/afk';
 import { botAuth } from './lib/bots';
 import { syncBots } from './lib/botSync';
 import { ConfigError, loadConfig } from './lib/config';
@@ -181,7 +182,10 @@ process.on('uncaughtException', (err) => {
         .catch((err) => console.error('[chats] sweeping history and files failed:', err));
     await sweepChatHistory();
     setInterval(sweepChatHistory, 5 * 60 * 1000);
-    setInterval(() => sweepPresence().catch((err) => console.error('[presence] sweep failed:', err)), 15 * 1000);
+    setInterval(() => {
+        sweepPresence().catch((err) => console.error('[presence] sweep failed:', err));
+        sweepAfk().catch((err) => console.error('[afk] sweep failed:', err));
+    }, 15 * 1000);
     app.listen(port, '0.0.0.0', () => {
         console.log(`[lala-api] listening on port ${port}`);
         console.log(`[lala-api] LiveKit: ${process.env.LIVEKIT_URL}`);

@@ -49,6 +49,14 @@ rooms:
   # - name: Members
   #   join: members
   #   password: change-me
+  # - name: AFK
+
+# Optional AFK room: people who stay idle are moved there automatically with their
+# microphone off. Clients report idle after 10 minutes without input; `after` is how
+# many minutes after that (0 to 1440, default 5) the server moves them.
+# afk:
+#   room: AFK              # name of a room from `rooms:` above (without a password)
+#   after: 5
 
 # Text chats, listed above the rooms. Each takes name and, optionally, id (its history is
 # kept under it; by default the name in lowercase with dashes), topic (a line under the
