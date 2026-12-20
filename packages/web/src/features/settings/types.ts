@@ -90,7 +90,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundChat: true,
   soundScreenShare: true,
   soundMicFeedback: true,
-  soundTalkingWhileMuted: true,
+  soundTalkingWhileMuted: false,
   shortcutsEnabled: true,
   keyMic: 'KeyM',
   keyCam: 'KeyV',
