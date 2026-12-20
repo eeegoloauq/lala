@@ -91,26 +91,4 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           NOTES: ${{ steps.notes.outputs.path }}
         shell: bash
-        run: |
-          TAG="v${VERSION}"
-          if [ -s "$NOTES" ]; then printf '\n' >> "$NOTES"; fi
-          cat >> "$NOTES" <<EOF
-          ## Downloads
-
-          | Platform | File | Description |
-          |----------|------|-------------|
-          | Windows | \`Lala-Setup-${VERSION}.exe\` | Windows installer (x64) |
-          | Linux | \`Lala-${VERSION}.AppImage\` | AppImage (portable, no install needed) |
-          | Linux | \`lala-desktop-${VERSION}.x86_64.rpm\` | RPM package (Fedora, RHEL) |
-          | Linux | \`lala-desktop-${VERSION}.tar.gz\` | Archive (extract and run) |
-
-          ## Installation
-
-          **Windows**: Download and run the .exe installer. Auto-updates are supported.
-
-          **Linux (AppImage)**: Download, make executable (\`chmod +x\`), and run. Auto-updates are supported.
-
-          **Linux (RPM)**: Install with \`sudo rpm -i lala-desktop-${VERSION}.x86_64.rpm\`
-          EOF
-          sed -i 's/^          //' "$NOTES"
-          gh release edit "$TAG" --notes-file "$NOTES"
+        run: gh release edit "v${VERSION}" --notes-file "$NOTES"
