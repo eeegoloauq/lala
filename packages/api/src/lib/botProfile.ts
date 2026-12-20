@@ -1,4 +1,4 @@
-import type { BotCommand, BotProfile } from '@lala/shared';
+import type { BotCommand, BotCommandScope, BotProfile } from '@lala/shared';
 import type { BotConfig } from './config';
 import { getRoomService, isNotFound } from './livekit';
 import { redis } from './redis';
@@ -14,6 +14,7 @@ const MAX_STATUS = 100;
 const MAX_COMMANDS = 20;
 const MAX_DESCRIPTION = 80;
 const COMMAND = /^![a-z0-9][a-z0-9_-]{0,23}$/;
+const SCOPES = new Set<BotCommandScope>(['room', 'chat', 'all']);
 
 const profileKey = (identity: string) => `lala:bot-profile:${identity}`;
 const PROFILE_PREFIX = 'lala:bot-profile:';
@@ -35,11 +36,14 @@ export function parseProfileUpdate(body: unknown): Partial<BotProfile> | null {
         const parsed: BotCommand[] = [];
         for (const item of commands as unknown[]) {
             if (item === null || typeof item !== 'object' || Array.isArray(item)) return null;
-            const { name, description, ...extra } = item as Record<string, unknown>;
+            const { name, description, scope, ...extra } = item as Record<string, unknown>;
             if (Object.keys(extra).length > 0 || typeof name !== 'string' || !COMMAND.test(name)) return null;
             if (description !== undefined && (typeof description !== 'string' || description.length > MAX_DESCRIPTION * 2)) return null;
+            if (scope !== undefined && (typeof scope !== 'string' || !SCOPES.has(scope as BotCommandScope))) return null;
             if (parsed.some((c) => c.name === name)) return null;
-            parsed.push({ name, description: typeof description === 'string' ? sanitizeDisplayText(description, MAX_DESCRIPTION) : '' });
+            const entry: BotCommand = { name, description: typeof description === 'string' ? sanitizeDisplayText(description, MAX_DESCRIPTION) : '' };
+            if (scope !== undefined && scope !== 'all') entry.scope = scope as BotCommandScope;
+            parsed.push(entry);
         }
         update.commands = parsed;
     }

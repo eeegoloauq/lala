@@ -702,7 +702,8 @@
 
 .cp-suggest-item {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: 10px;
   padding: 7px 10px;
   font-size: 13px;
@@ -715,15 +716,24 @@
   color: var(--text-primary);
 }
 
-.cp-suggest-item span {
+.cp-suggest-item .cp-suggest-desc {
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cp-suggest-item.active,
-.cp-suggest-item:hover {
+.cp-suggest-item .cp-suggest-bot {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  opacity: 0.8;
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cp-suggest-item.active {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
@@ -914,8 +924,7 @@
   --status-ring: var(--bg-control);
 }
 
-.cp-mention-item.active,
-.cp-mention-item:hover {
+.cp-mention-item.active {
   --status-ring: color-mix(in srgb, var(--accent) 16%, var(--bg-control));
 }
 

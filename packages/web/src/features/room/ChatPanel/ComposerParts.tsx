@@ -11,7 +11,13 @@ import { MENTIONS_ID, mentionOptionId, type MentionCandidate, type StagedFile } 
  * The `@` list above the chat box, like the command list: the textarea keeps focus and
  * drives it as a combobox (arrows, Enter, Tab, Escape in ChatComposer).
  */
-export function MentionSuggestions({ items, active, query, onPick }: { items: MentionCandidate[]; active: number; query: string; onPick: (p: MentionCandidate) => void }) {
+export function MentionSuggestions({ items, active, query, onPick, onHover }: {
+    items: MentionCandidate[];
+    active: number;
+    query: string;
+    onPick: (p: MentionCandidate) => void;
+    onHover: (index: number) => void;
+}) {
     const { t } = useTranslation();
     return (
         <div className="cp-suggest">
@@ -24,6 +30,7 @@ export function MentionSuggestions({ items, active, query, onPick }: { items: Me
                         role="option"
                         aria-selected={i === active}
                         className={`cp-suggest-item cp-mention-item${i === active ? ' active' : ''}`}
+                        onMouseEnter={() => onHover(i)}
                         onMouseDown={(e) => { e.preventDefault(); onPick(p); }}
                     >
                         <MentionAvatar person={p} />

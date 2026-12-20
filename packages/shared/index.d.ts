@@ -50,6 +50,7 @@ export interface RoomBot {
     online: boolean;      // the bot is connected to the server and can be added now
     added: boolean;       // someone already added it to this room
     present?: boolean;    // currently present in the LiveKit call
+    status?: string;      // current status line from POST /api/bot/profile
     publicKey?: string;   // base64 X25519 public key; required to add this bot to password rooms
 }
 
@@ -263,10 +264,14 @@ export interface TokenResponse {
     canModerate: boolean;
 }
 
+/** Where a bot command applies: voice room call chat, persistent text chats, or both (default). */
+export type BotCommandScope = 'room' | 'chat' | 'all';
+
 /** A chat command a bot answers to, such as `!play`. */
 export interface BotCommand {
-    name: string;        // `!` and 1 to 24 of a-z, 0-9, `_` and `-`
-    description: string; // at most 80 characters; may be empty
+    name: string;            // `!` and 1 to 24 of a-z, 0-9, `_` and `-`
+    description: string;     // at most 80 characters; may be empty
+    scope?: BotCommandScope; // omitted means `'all'` (both voice rooms and text chats)
 }
 
 /**

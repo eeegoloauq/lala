@@ -96,6 +96,7 @@ export function TextChannelView({ channel, compact = false }: TextChannelViewPro
                     mentions={mentions}
                     botCommands={chatBots.length > 0}
                     commandBots={chatBots}
+                    commandScope="chat"
                     placeholder={t('chat.placeholderChannel', { name: info.name })}
                     notAllowedText={t('chat.adminsOnly')}
                     focusOnType={!compact}

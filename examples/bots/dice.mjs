@@ -43,8 +43,8 @@ function openSealedKey(sealedKeyB64, roomId, identity) {
 
 const CHAT_TOPIC = 'lk.chat';
 const COMMANDS = [
-    { name: '!roll', description: 'dice such as 2d6; one d6 without' },
-    { name: '!leave', description: 'take Dice out of this room' },
+    { name: '!roll', description: 'dice such as 2d6; one d6 without', scope: 'room' },
+    { name: '!leave', description: 'take Dice out of this room', scope: 'room' },
 ];
 
 // The same program can run under several bot accounts; logs name the one it is.

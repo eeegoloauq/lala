@@ -38,6 +38,8 @@ interface ChatComposerProps {
     botCommands?: boolean;
     /** Explicit command sources (e.g. persistent text chat bots); defaults to bots in the active call. */
     commandBots?: Array<{ name: string; commands: BotCommand[] }>;
+    /** Which command scope to show: `'room'` (call chat) or `'chat'` (persistent text chat). */
+    commandScope?: 'room' | 'chat';
     placeholder?: string;
     /** Shown instead of the usual "chat is off" line when writing isn't allowed. */
     notAllowedText?: string;
@@ -61,7 +63,7 @@ function keyBelongsElsewhere(e: KeyboardEvent): boolean {
     return document.querySelector(OVERLAY) !== null;
 }
 
-export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = false, mentions, botCommands = true, commandBots, placeholder, notAllowedText, replyingTo, focusOnType = false }: ChatComposerProps) {
+export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = false, mentions, botCommands = true, commandBots, commandScope = 'room', placeholder, notAllowedText, replyingTo, focusOnType = false }: ChatComposerProps) {
     const { t } = useTranslation();
     const [text, setText] = useState('');
     const [showEmoji, setShowEmoji] = useState(false);
@@ -110,7 +112,7 @@ export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = 
     const bots = useBotsInRoom();
     const [activeSuggestion, setActiveSuggestion] = useState(0);
     const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
-    const commands = suggestionsDismissed || !botCommands ? [] : matchCommands(text, commandBots ?? bots.values());
+    const commands = suggestionsDismissed || !botCommands ? [] : matchCommands(text, commandBots ?? bots.values(), commandScope);
     const mention = mentions && !suggestionsDismissed ? mentionQuery(text, caret) : null;
     const people = mention ? matchMentions(mention.query, mentions!) : [];
     const listLength = commands.length || people.length;
@@ -236,8 +238,8 @@ export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = 
             {rateLimited && <div className="cp-rate-limit">{t('chat.tooFast')}</div>}
             {sendFailed && <div className="cp-rate-limit">{t('chat.sendFailed')}</div>}
 
-            {commands.length > 0 && <CommandSuggestions items={commands} active={active} onPick={pickCommand} />}
-            {people.length > 0 && mention && <MentionSuggestions items={people} active={active} query={mention.query} onPick={pickMention} />}
+            {commands.length > 0 && <CommandSuggestions items={commands} active={active} onPick={pickCommand} onHover={setActiveSuggestion} />}
+            {people.length > 0 && mention && <MentionSuggestions items={people} active={active} query={mention.query} onPick={pickMention} onHover={setActiveSuggestion} />}
 
             {replyingTo && (
                 <div className="cp-replying">
@@ -263,7 +265,7 @@ export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = 
                     disabled={!mayChat}
                     value={text}
                     maxLength={MAX_MESSAGE_LENGTH}
-                    onChange={(e) => { setText(e.target.value); setSuggestionsDismissed(false); trackCaret(); }}
+                    onChange={(e) => { setText(e.target.value); setSuggestionsDismissed(false); setActiveSuggestion(0); trackCaret(); }}
                     onSelect={trackCaret}
                     onBlur={() => setHasSelection(false)}
                     role="combobox"

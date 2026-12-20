@@ -4,6 +4,7 @@ import { announceModeration, getRoomService, isNotFound } from '../lib/livekit';
 import { botCaller, botOf } from '../lib/bots';
 import { isBotOnline, sendBotEvent } from '../lib/botEvents';
 import { addBot, getAddedBot, getBotInvitation, listAddedBots, removeBot } from '../lib/botInvites';
+import { getProfile } from '../lib/botProfile';
 import { BOT_PREFIX, config, type BotConfig } from '../lib/config';
 import { callerIdentity } from '../lib/identity';
 import { isModerator, mayAddBot } from '../lib/rights';
@@ -107,19 +108,20 @@ export function createRoomBotsRouter(): Router {
         ]);
         const added = new Set(addedList.map((b) => b.identity));
         const present = new Set(participants.map((p) => p.identity));
-        const bots: RoomBot[] = [...config().bots.values()]
-            .filter((bot) => mayAddBot(caller, room, bot))
-            .map((bot) => ({
-                key: bot.key,
-                identity: bot.identity,
-                name: bot.name,
-                avatar: botAvatarVersion(bot.identity),
-                listens: bot.rights.listen,
-                online: isBotOnline(bot.identity),
-                added: added.has(bot.identity),
-                present: present.has(bot.identity),
-                ...(bot.publicKey ? { publicKey: bot.publicKey } : {}),
-            }));
+        const allowedBots = [...config().bots.values()].filter((bot) => mayAddBot(caller, room, bot));
+        const profiles = await Promise.all(allowedBots.map((bot) => getProfile(bot.identity)));
+        const bots: RoomBot[] = allowedBots.map((bot, i) => ({
+            key: bot.key,
+            identity: bot.identity,
+            name: bot.name,
+            avatar: botAvatarVersion(bot.identity),
+            listens: bot.rights.listen,
+            online: isBotOnline(bot.identity),
+            added: added.has(bot.identity),
+            present: present.has(bot.identity),
+            ...(profiles[i].status ? { status: profiles[i].status } : {}),
+            ...(bot.publicKey ? { publicKey: bot.publicKey } : {}),
+        }));
         const response: RoomBotsResponse = { bots };
         res.json(response);
     });

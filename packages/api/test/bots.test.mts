@@ -330,9 +330,9 @@ describe('adding bots to rooms', () => {
 
 describe('bot profile', () => {
     test('accepts a status and commands, cleaned', () => {
-        assert.deepEqual(parseProfileUpdate({ status: '  Teardrop‮ · Massive Attack ', commands: [{ name: '!play', description: 'song name or link' }, { name: '!skip' }] }), {
+        assert.deepEqual(parseProfileUpdate({ status: '  Teardrop‮ · Massive Attack ', commands: [{ name: '!play', description: 'song name or link' }, { name: '!skip', scope: 'room' }, { name: '!ask', scope: 'all' }] }), {
             status: 'Teardrop · Massive Attack',
-            commands: [{ name: '!play', description: 'song name or link' }, { name: '!skip', description: '' }],
+            commands: [{ name: '!play', description: 'song name or link' }, { name: '!skip', description: '', scope: 'room' }, { name: '!ask', description: '' }],
         });
         assert.deepEqual(parseProfileUpdate({}), {});
     });
@@ -348,6 +348,7 @@ describe('bot profile', () => {
         { commands: [{ name: '!Play' }] },
         { commands: [{ name: '!play' }, { name: '!play' }] },
         { commands: [{ name: '!play', hidden: true }] },
+        { commands: [{ name: '!play', scope: 'voice' }] },
         { commands: Array.from({ length: 21 }, (_, i) => ({ name: `!c${i}` })) },
     ];
     for (const body of invalid) {

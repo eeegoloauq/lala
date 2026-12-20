@@ -169,8 +169,9 @@ function ProfileCard({ identity, name, x, y, room, roomAdmin, onEditProfile }: P
                         <h4 className="profile-label">{t('profile.commands')}</h4>
                         <div className="profile-commands">
                             {bot.commands.map(c => (
-                                <button key={c.name} className="profile-command" title={c.description || undefined} onClick={() => pickCommand(c.name)}>
-                                    {c.name}
+                                <button key={c.name} className="profile-command" onClick={() => pickCommand(c.name)}>
+                                    <code>{c.name}</code>
+                                    {c.description && <span className="profile-command-desc">{c.description}</span>}
                                 </button>
                             ))}
                         </div>

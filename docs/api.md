@@ -105,7 +105,8 @@ edited or deleted; put what changes in the status line.
 The server sets the bot's attributes when it joins and on every profile change:
 `lala.bot-status` (at most 100 characters) and
 `lala.bot-commands` (JSON `BotCommand[]`: at most 20, each named `!` plus 1 to 24 of `a-z`,
-`0-9`, `_`, `-`, with a description of at most 80 characters). Clients read these and mark a
+`0-9`, `_`, `-`, with a description of at most 80 characters and an optional `scope` of
+`room`, `chat` or `all`). Clients read these and mark a
 participant as a bot only for identities starting with `bot-`. `RoomInfo.listeningParticipants`
 lists the bots in a room that can listen.
 

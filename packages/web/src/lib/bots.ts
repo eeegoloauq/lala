@@ -1,5 +1,5 @@
 import type { Participant } from 'livekit-client';
-import type { BotCard, BotCardIcon, BotCommand } from './types';
+import type { BotCard, BotCardIcon, BotCommand, BotCommandScope } from './types';
 
 /**
  * Bots get identities starting with `bot-` from the server, and nothing else can: device
@@ -30,6 +30,7 @@ export interface BotDetails {
 const MAX_STATUS = 100;
 const MAX_COMMANDS = 20;
 const COMMAND = /^![a-z0-9][a-z0-9_-]{0,23}$/;
+const SCOPES = new Set<string>(['room', 'chat', 'all']);
 
 export function parseBotStatus(value: string | undefined): string {
     return typeof value === 'string' ? Array.from(value).slice(0, MAX_STATUS).join('') : '';
@@ -41,10 +42,11 @@ export function parseBotCommands(value: string | undefined): BotCommand[] {
     try { parsed = JSON.parse(value); } catch { return []; }
     if (!Array.isArray(parsed)) return [];
     return parsed.slice(0, MAX_COMMANDS).flatMap((c: unknown) => {
-        const { name, description } = (c ?? {}) as Record<string, unknown>;
-        return typeof name === 'string' && COMMAND.test(name)
-            ? [{ name, description: typeof description === 'string' ? description.slice(0, 80) : '' }]
-            : [];
+        const { name, description, scope } = (c ?? {}) as Record<string, unknown>;
+        if (typeof name !== 'string' || !COMMAND.test(name)) return [];
+        const entry: BotCommand = { name, description: typeof description === 'string' ? description.slice(0, 80) : '' };
+        if (typeof scope === 'string' && SCOPES.has(scope) && scope !== 'all') entry.scope = scope as BotCommandScope;
+        return [entry];
     });
 }
 

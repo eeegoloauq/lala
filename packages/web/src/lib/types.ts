@@ -20,6 +20,7 @@ export type {
     ModerationTopic,
     ParticipantAttribute,
     BotCommand,
+    BotCommandScope,
     BotCard,
     BotCardIcon,
     AddedBot,

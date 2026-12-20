@@ -57,7 +57,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const COMMANDS = [
     { name: '!ask', description: 'ask the assistant a question' },
-    { name: '!leave', description: 'remove the assistant from this room' },
+    { name: '!leave', description: 'remove the assistant from this room', scope: 'room' },
 ];
 
 let botIdentity = '';

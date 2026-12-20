@@ -90,7 +90,10 @@ export function AddBotMenu({ roomId, locked, x, y, onClose }: AddBotMenuProps) {
                 return (
                     <button key={bot.key} className="ctx-menu-item add-bot-item" disabled={disabled} onClick={() => choose(bot)}>
                         <Avatar name={bot.name} identity={bot.identity} size={24} avatarUrl={avatarUrl(bot.identity, bot.avatar)} />
-                        <span className="add-bot-name">{bot.name}</span>
+                        <span className="add-bot-meta">
+                            <span className="add-bot-name">{bot.name}</span>
+                            {bot.status && <span className="add-bot-status">{bot.status}</span>}
+                        </span>
                         {bot.listens && <ListensMark size={12} />}
                         {inCall
                             ? <span className="add-bot-state" title={t('addBot.added')}><CheckIcon size={14} strokeWidth={2.2} /></span>
