@@ -8,9 +8,8 @@ import gameOrbitalFreight from './assets/game-orbital-freight.webp';
 import kofi from './assets/kofi.webp';
 import radio from './assets/radio.webp';
 import sasha from './assets/sasha.webp';
-import zoe from './assets/zoe.webp';
 
-const PEOPLE_AVATARS: Record<string, string> = { sasha, zoe, kofi, bruno };
+const PEOPLE_AVATARS: Record<string, string> = { sasha, kofi, bruno };
 
 const DICE_AVATAR = `data:image/svg+xml,${encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">' +

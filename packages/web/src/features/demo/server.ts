@@ -89,8 +89,8 @@ const RADIO: Person = {
     },
 };
 
-const [SASHA, ZOE, KOFI, BRUNO] = ['Sasha', 'Zoe', 'Kofi', 'Bruno'].map(person);
-const EVERYONE = [SASHA, ZOE, KOFI, BRUNO];
+const [SASHA, BRUNO, KOFI] = ['Sasha', 'Bruno', 'Kofi'].map(person);
+const EVERYONE = [SASHA, BRUNO, KOFI];
 
 function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): DemoRoom {
     return {
@@ -113,22 +113,21 @@ function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): De
 }
 
 const rooms: DemoRoom[] = [
-    room('Lounge', [ZOE, SASHA, RADIO], { id: 'lounge', permanent: true, muted: new Set([SASHA.identity]) }),
+    room('Lounge', [BRUNO, SASHA, RADIO], { id: 'lounge', permanent: true, muted: new Set([SASHA.identity]) }),
     room('Chill', [], { id: 'chill', permanent: true }),
     room(`Locked · ${DEMO_PASSWORD}`, [], { id: 'locked' }),
 ];
 
 const presence = new Map<string, PresenceStatus>([
-    [ZOE.identity, 'online'],
+    [BRUNO.identity, 'online'],
     [SASHA.identity, 'online'],
     [KOFI.identity, 'idle'],
-    [BRUNO.identity, 'offline'],
 ]);
 
 const MIN = 60_000;
 const demoStart = Date.now();
 const PROFILES = new Map<string, PresenceProfile>([
-    [ZOE.identity, {
+    [BRUNO.identity, {
         timeZone: 'Europe/Berlin',
         device: 'desktop',
         activity: { kind: 'playing', name: 'Hollow Depths', startedAt: demoStart - 45 * MIN, image: DEMO_GAME },

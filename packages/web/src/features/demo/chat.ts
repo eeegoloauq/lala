@@ -46,7 +46,7 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
     const channels = [general, announcements];
 
     const now = Date.now();
-    const first = message('general', byName('Zoe'), 'Password for the locked room is `lala`.', now - 180 * 60_000, { pinned: true });
+    const first = message('general', byName('Bruno'), 'Password for the locked room is `lala`.', now - 180 * 60_000, { pinned: true });
     pinnedAt.set(first.id, first.at);
     general.messages.push(
         first,
