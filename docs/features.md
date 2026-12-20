@@ -17,8 +17,7 @@ call's chat goes over data channels, and room state and text chat history live i
 - Desktop app with auto-updates, tray, native screen share picker
 
 <p>
-  <img src="../screenshots/home.png" width="49%" alt="Home screen" />
-  <img src="../screenshots/call.png" width="49%" alt="Voice call" />
+  <img src="../screenshots/home.png" width="100%" alt="Home screen" />
 </p>
 
 ## Memory

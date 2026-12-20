@@ -25,11 +25,7 @@
     </screenshot>
     <screenshot>
       <caption>Home screen</caption>
-      <image type="source" width="973" height="644">https://raw.githubusercontent.com/eeegoloauq/lala/main/screenshots/home.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Voice call</caption>
-      <image type="source" width="974" height="640">https://raw.githubusercontent.com/eeegoloauq/lala/main/screenshots/call.png</image>
+      <image type="source" width="1196" height="693">https://raw.githubusercontent.com/eeegoloauq/lala/main/screenshots/home.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1" />
