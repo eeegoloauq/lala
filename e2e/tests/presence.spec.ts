@@ -14,6 +14,7 @@ const row = (page: Page, group: string, name: string) =>
 
 const pickStatus = async (page: Page, status: string) => {
     await page.getByRole('button', { name: 'Set your status' }).click();
+    await page.getByRole('dialog').locator('button[aria-haspopup="menu"]').click();
     await page.getByRole('menuitemradio', { name: new RegExp(`^${status}`) }).click();
 };
 

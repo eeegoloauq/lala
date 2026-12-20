@@ -8,7 +8,13 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, onDismiss: () => 
         const onDown = (e: MouseEvent) => {
             if (ref.current && !ref.current.contains(e.target as Node)) onDismiss();
         };
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onDismiss(); };
+        // Stop bubbling so Escape dismisses only this popover, not a drawer or chat behind it.
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopPropagation();
+            onDismiss();
+        };
         document.addEventListener('mousedown', onDown);
         document.addEventListener('keydown', onKey);
         return () => {
