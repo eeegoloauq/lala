@@ -85,6 +85,12 @@
     cursor: pointer;
 }
 
+.crm-check input[type="checkbox"] {
+    margin-top: 2px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
 .crm-check .crm-optional {
     display: block;
     margin-top: 2px;

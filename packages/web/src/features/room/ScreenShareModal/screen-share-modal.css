@@ -24,8 +24,8 @@
 }
 
 .ss-title {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 700;
     color: var(--text-primary);
     margin: 0 0 16px;
 }
@@ -110,21 +110,23 @@
 
 .ss-source-tile {
     background: var(--bg-primary);
-    border: 2px solid transparent;
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
     overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
     display: flex;
     flex-direction: column;
 }
 
 .ss-source-tile:hover {
-    border-color: var(--border-color);
+    border-color: var(--text-muted);
+    background: var(--bg-hover);
 }
 
 .ss-source-tile.selected {
     border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
     background: var(--bg-hover);
 }
 
@@ -310,9 +312,9 @@
 
 .ss-btn-cancel,
 .ss-btn-confirm {
-    padding: 6px 16px;
-    border-radius: 6px;
-    font-size: 12px;
+    padding: 8px 16px;
+    border-radius: var(--border-radius);
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     border: none;
@@ -336,7 +338,7 @@
 }
 
 .ss-btn-confirm:hover {
-    background: var(--accent-hover, #6d28d9);
+    background: var(--accent-hover);
 }
 
 .ss-btn-confirm:disabled {

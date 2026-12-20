@@ -44,6 +44,7 @@ body,
 }
 
 body {
+  color-scheme: var(--media-color-scheme);
   font-family: var(--font-family);
   font-size: 14px;
   color: var(--text-primary);
@@ -199,6 +200,7 @@ button {
   position: fixed;
   inset: 0;
   background: var(--bg-overlay);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;

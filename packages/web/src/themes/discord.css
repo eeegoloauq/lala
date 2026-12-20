@@ -140,9 +140,9 @@
   --panel-header-text-shadow: none;
 
   /* Settings modal */
-  --settings-modal-radius: 8px;
-  --settings-modal-border: none;
-  --settings-modal-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  --settings-modal-radius: var(--border-radius-lg);
+  --settings-modal-border: 1px solid var(--border-color);
+  --settings-modal-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
 
   /* Settings nav items */
   --settings-nav-radius: var(--border-radius);
@@ -155,7 +155,7 @@
   --toggle-thumb-radius: 50%;
 
   /* Screen share modal */
-  --ss-modal-radius: 14px;
+  --ss-modal-radius: var(--border-radius-lg);
 
   /* Context menu */
   --ctx-menu-radius: var(--border-radius);
