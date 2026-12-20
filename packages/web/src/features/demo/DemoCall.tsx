@@ -19,7 +19,7 @@ import { playChatSound, playJoinSound, playLeaveSound, playMuteSound, playUnmute
 import { setCallSession, useAvatarMap, setBotsInRoom, setDeafenedInRoom, setLiveParticipants, setMutedInRoom, setSpeakingUsers } from '../../lib/roomStatusStore';
 import type { BotDetails } from '../../lib/bots';
 import type { BotCard } from '../../lib/types';
-import { MY_IDENTITY, RADIO_ID, callState, currentRadioTrack, enterRoom, findRadioTrack, leaveRoom, nextRadioTrack, onRoomsChanged, setMyState, setRadioTrack } from './server';
+import { MY_IDENTITY, callState, enterRoom, leaveRoom, onRoomsChanged, setMyState } from './server';
 import type { CallState } from './server';
 import { fakeScreen } from './fakeScreen';
 import { useDemoFocus } from './useDemoFocus';
@@ -135,12 +135,8 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
         };
         sync();
         const unsubscribe = onRoomsChanged(sync);
-        const greeting = setTimeout(() => {
-            const someone = pick((callState(roomId)?.people ?? []).filter(p => p.identity !== MY_IDENTITY && !p.bot));
-            if (someone) receive(someone, latest.current.t('demo.greeting', { name }));
-        }, 2500);
-        return () => { unsubscribe(); clearTimeout(greeting); leaveRoom(roomId); };
-    }, [roomId, name, addSystem, receive, leave]);
+        return () => { unsubscribe(); leaveRoom(roomId); };
+    }, [roomId, name, addSystem, leave]);
 
     // Others take turns talking for a few seconds; the visitor's tile follows their own microphone.
     const callRef = useRef(call);
@@ -205,39 +201,11 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
     };
     const send = async (message: string) => {
         receive({ identity: MY_IDENTITY, name }, message);
-        // A bot answers its own commands.
         const command = message.split(/\s/)[0];
         const answering = callState(roomId)?.people.find(p => p.bot?.commands.some(c => c.name === command));
-        if (answering?.identity === RADIO_ID) {
-            if (command === '!queue') {
-                const next = nextRadioTrack();
-                receive(answering, [next.title, next.artist].filter(Boolean).join(' · '));
-                return;
-            }
-            const query = message.slice(command.length).trim();
-            let track = currentRadioTrack();
-            if (command === '!skip') {
-                track = nextRadioTrack();
-                setRadioTrack(roomId, track);
-            } else if (command === '!play' && query) {
-                track = { ...findRadioTrack(query), addedBy: name };
-                setRadioTrack(roomId, track);
-            }
-            const addedBy = track.addedBy && t('profile.addedBy', { name: track.addedBy });
-            receive(answering, t('profile.playing'), {
-                title: track.title,
-                text: [track.artist, track.duration, addedBy].filter(Boolean).join(' · '),
-                icon: 'music',
-            });
-            return;
-        }
         if (answering) {
-            setTimeout(() => receive(answering, t('demo.botReply', { command })), 600);
-            return;
+            setTimeout(() => receive(answering, t('demo.botReply', { command })), 400);
         }
-        const someone = pick((call?.people ?? []).filter(p => p.identity !== MY_IDENTITY && !p.bot));
-        const replies = t('demo.replies', { returnObjects: true }) as string[];
-        if (someone && Math.random() < 0.6) setTimeout(() => receive(someone, pick(replies) ?? '👍'), 1200 + Math.random() * 1800);
     };
 
     const people = call?.people ?? [];

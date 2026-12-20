@@ -1,55 +1,25 @@
 /**
- * The demo's text chats, answered inside the page like the rest of server.ts: a short
- * written history in #general (formatting, a mention of the visitor, a reply, a pin, a
- * picture and a song), Lala's latest release notes in #announcements, a few more lines
- * while the page is open, and the rules a visitor agrees to first.
+ * In-page text chats for the demo build: #general with a short history and #announcements
+ * with the latest release notes read from git tags at build time.
  */
 import releases from 'virtual:lala-releases';
 import type { ChannelsResponse, ChatAttachment, ChatEvent, ChatMessage, ServerRules, TextChannel } from '../../lib/types';
 
 interface Person { identity: string; name: string }
-
 interface DemoChannel extends Omit<TextChannel, 'canPost' | 'lastMessageId'> {
     messages: ChatMessage[];
 }
 
 const MAX_LENGTH = 4000;
 const MAX_REACTIONS = 20;
-/** One emoji, possibly with modifiers and joiners: what a reaction may be. */
 const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}]|\u200d|\ufe0f|\u20e3)*$/u;
-/** Shown inline; every other upload is a download, as packages/api will decide from the content. */
 const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|audio\/(mpeg|ogg|wav|webm|mp4|flac)|video\/(mp4|webm))$/;
 
-const RULES_TEXT = `# Welcome to the Lala demo
-Everyone here is simulated, and a reload starts it all over.
+const RULES_TEXT = `Demo instance. State lives in your browser and resets on reload.`;
 
-1. Be kind, even to people made of JavaScript.
-2. No spam or ads.
-3. Mark anything explicit as a ||spoiler||.`;
-
-/** [minutes ago, who, text, extras]: #general as the visitor finds it. */
-type Line = [number, string, string, { pin?: true; replyTo?: number; react?: Record<string, string[]>; me?: true }?];
-const HISTORY: Line[] = [
-    [25 * 60, 'Mira', '**Movie night** is Friday at 21:00 in Lounge.\n- bring snacks\n- Theo brings the projector\n- vote for the film with a reaction below', { pin: true, react: { '🍿': ['Kofi', 'Lena', 'Ines'] } }],
-    [25 * 60 - 2, 'Theo', 'the projector is *definitely* coming this time', { replyTo: 0, react: { '😂': ['Sasha', 'Mira'] } }],
-    [24 * 60, 'Lena', 'shortlist: Arrival or Paddington 2', { react: { '💯': ['Lena', 'Mira', 'Zoe'] } }],
-    [9 * 60, 'Kofi', 'for anyone who asked: noise suppression is under Settings → Audio, `RNNoise` is the strong one'],
-    [9 * 60 - 4, 'Ines', 'it removed my keyboard and my dog. 10/10'],
-    [3 * 60, 'Sasha', '||the ending of Arrival|| is still the best ending of any film', { react: { '😱': ['Pia'] } }],
-    [45, 'Mira', 'try the text chat, it has __formatting__ now. select some text and see', { me: true }],
-];
-/** Said while the page is open, one now and then, each once. */
-const LIVE: Array<[string, string]> = [
-    ['Zoe', 'just got here, what did I miss'],
-    ['Theo', '{me} are you coming to movie night? we need one more vote'],
-    ['Lena', 'votes so far: Paddington 2 is winning'],
-];
-
-const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 let seq = 0;
 const newId = (at: number) => `${at}-${seq++}`;
 
-/** Release notes as a chat message: a heading, its section titles bold, wrapped lines joined. */
 function releaseText(version: string, notes: string): string {
     const [title, ...rest] = notes.split('\n');
     const body = rest.join('\n')
@@ -59,7 +29,7 @@ function releaseText(version: string, notes: string): string {
 }
 
 export function demoChat(me: string, myName: () => string, people: readonly Person[]) {
-    const rules: Omit<ServerRules, 'accepted'> = { text: RULES_TEXT, version: '1', required: true, updatedAt: Date.now() - 9 * 86_400_000 };
+    const rules: Omit<ServerRules, 'accepted'> = { text: RULES_TEXT, version: '1', required: true, updatedAt: Date.now() - 86_400_000 };
     let accepted = false;
     const pending = new Map<string, ChatAttachment>();
     const pinnedAt = new Map<string, number>();
@@ -71,69 +41,26 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
         ({ id: newId(at), channel, identity: who.identity, name: who.name, text, at, ...extra });
     const preview = (m: ChatMessage) => ({ id: m.id, identity: m.identity, name: m.name, text: m.text.slice(0, 200) });
 
-    const general: DemoChannel = { id: 'general', name: 'general', topic: 'Anything goes', messages: [] };
-    const announcements: DemoChannel = { id: 'announcements', name: 'announcements', topic: 'Lala releases', messages: [] };
+    const general: DemoChannel = { id: 'general', name: 'general', topic: 'General', messages: [] };
+    const announcements: DemoChannel = { id: 'announcements', name: 'announcements', topic: 'Releases', messages: [] };
     const channels = [general, announcements];
 
-    for (const [ago, name, text, extra = {}] of HISTORY) {
-        const at = Date.now() - ago * 60_000;
-        const reactions = extra.react && Object.fromEntries(Object.entries(extra.react).map(([e, names]) => [e, names.map(n => byName(n).identity)]));
-        const original = extra.replyTo !== undefined ? general.messages[extra.replyTo] : undefined;
-        const msg = message('general', byName(name), extra.me ? `<@${me}> ${text}` : text, at, {
-            reactions, reply: original && preview(original), pinned: extra.pin,
-        });
-        if (extra.pin) pinnedAt.set(msg.id, at + 60_000);
-        general.messages.push(msg);
-    }
+    const now = Date.now();
+    const first = message('general', byName('Zoe'), 'Password for the locked room is `lala`.', now - 180 * 60_000, { pinned: true });
+    pinnedAt.set(first.id, first.at);
+    general.messages.push(
+        first,
+        message('general', byName('Sasha'), 'Noise suppression (`RNNoise`) is under Settings → Audio.', now - 90 * 60_000, { reply: preview(first) }),
+    );
 
     const lala = { identity: 'bot-lala', name: 'Lala' };
     for (const r of [...releases].reverse()) {
-        announcements.messages.push(message('announcements', lala, releaseText(r.version, r.notes), Date.parse(r.date) || Date.now()));
+        announcements.messages.push(message('announcements', lala, releaseText(r.version, r.notes), Date.parse(r.date) || now));
     }
-    if (!releases.length) announcements.messages.push(message('announcements', lala, 'Release notes show up here.', Date.now() - 3600_000));
+    if (!releases.length) announcements.messages.push(message('announcements', lala, 'Release notes show up here.', now - 3600_000));
 
-    // A picture and a song, made in the page: the demo has no server to keep files on.
-    void (async () => {
-        const image = await drawPicture();
-        const insert = (msg: ChatMessage) => {
-            general.messages.push(msg);
-            general.messages.sort((a, b) => a.at - b.at);
-        };
-        insert(message('general', byName('Ines'), 'the view from the office today. I am not going back inside', Date.now() - 8 * 60 * 60_000, {
-            attachments: [{ id: 'demo-picture', name: 'view.png', type: 'image/png', size: image.size, width: 640, height: 360, url: URL.createObjectURL(image) }],
-        }));
-        const song = makeSong();
-        insert(message('general', byName('Sasha'), 'made a tiny loop for movie night intermission, thoughts?', Date.now() - 2 * 60 * 60_000, {
-            attachments: [{ id: 'demo-song', name: 'intermission.wav', type: 'audio/wav', size: song.size, url: URL.createObjectURL(song) }],
-        }));
-    })();
-
-    // The visitor is the demo server's admin, so #announcements takes their posts too.
     const describe = (c: DemoChannel): TextChannel =>
         ({ id: c.id, name: c.name, topic: c.topic, canPost: true, lastMessageId: c.messages.at(-1)?.id });
-
-    // Someone says something new now and then; once the lines run out, the room is quiet.
-    let activity: ReturnType<typeof setTimeout> | undefined;
-    const live = [...LIVE];
-    function scheduleActivity() {
-        if (activity || !live.length) return;
-        activity = setTimeout(() => {
-            activity = undefined;
-            if (accepted) {
-                const [name, text] = live.shift()!;
-                const msg = message('general', byName(name), text.replace('{me}', `<@${me}>`), Date.now());
-                general.messages.push(msg);
-                emit({ type: 'chat_message', message: msg });
-                const target = general.messages.at(-2);
-                if (target && Math.random() < 0.5) {
-                    const emoji = pick(['👍', '😂', '❤️', '👀']);
-                    target.reactions = { ...target.reactions, [emoji]: [...(target.reactions?.[emoji] ?? []), byName(name).identity] };
-                    emit({ type: 'chat_reactions', channel: 'general', id: target.id, reactions: target.reactions });
-                }
-            }
-            scheduleActivity();
-        }, 40_000 + Math.random() * 40_000);
-    }
 
     const json = (status: number, body: unknown) =>
         new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -141,16 +68,13 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
     const noContent = () => new Response(null, { status: 204 });
 
     return {
-        /** Whether the visitor still has to agree to the rules. */
         rulesPending: () => rules.required && !accepted,
 
         onEvent(fn: (e: ChatEvent) => void): () => void {
             listeners.add(fn);
-            scheduleActivity();
             return () => listeners.delete(fn);
         },
 
-        /** Answers `/chats…` and `/rules…`; null for any other path. */
         handle(path: string, method: string, init: RequestInit): Response | null {
             const url = new URL(path, 'http://demo');
             const body = typeof init.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : {};
@@ -197,8 +121,7 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
                     return json(200, { messages: pins });
                 }
                 const target = channel.messages.find(x => x.id === messageId);
-                if (!target) return fail(404, 'not_found');
-                if (method !== 'PUT' && method !== 'DELETE') return fail(404, 'not_found');
+                if (!target || (method !== 'PUT' && method !== 'DELETE')) return fail(404, 'not_found');
                 target.pinned = method === 'PUT' || undefined;
                 if (target.pinned) pinnedAt.set(target.id, Date.now()); else pinnedAt.delete(target.id);
                 emit({ type: 'chat_pinned', channel: channel.id, message: target });
@@ -232,7 +155,6 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
             const target = channel.messages.find(x => x.id === messageId);
             if (!target) return fail(404, 'not_found');
             if (!emoji && method === 'DELETE') {
-                // The visitor is the demo server's admin, so any message goes.
                 channel.messages.splice(channel.messages.indexOf(target), 1);
                 pinnedAt.delete(target.id);
                 emit({ type: 'chat_deleted', channel: channel.id, id: target.id });
@@ -257,52 +179,4 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
             return fail(404, 'not_found');
         },
     };
-}
-
-/** A sunset over hills, as a PNG. */
-async function drawPicture(): Promise<Blob> {
-    const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 360;
-    const g = canvas.getContext('2d')!;
-    const sky = g.createLinearGradient(0, 0, 0, 360);
-    sky.addColorStop(0, '#2b1055');
-    sky.addColorStop(0.6, '#d76d77');
-    sky.addColorStop(1, '#ffaf7b');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, 640, 360);
-    g.fillStyle = '#ffe29a';
-    g.beginPath();
-    g.arc(420, 230, 46, 0, Math.PI * 2);
-    g.fill();
-    for (const [color, base, amp] of [['#3a1c4a', 270, 40], ['#1f0f2e', 310, 30]] as const) {
-        g.fillStyle = color;
-        g.beginPath();
-        g.moveTo(0, 360);
-        for (let x = 0; x <= 640; x += 16) g.lineTo(x, base - Math.sin(x / 70 + base) * amp);
-        g.lineTo(640, 360);
-        g.fill();
-    }
-    return new Promise(resolve => canvas.toBlob(b => resolve(b!), 'image/png'));
-}
-
-/** Four seconds of a plucked arpeggio, as a WAV file. */
-function makeSong(): Blob {
-    const rate = 16000;
-    const notes = [261.63, 329.63, 392, 523.25, 392, 329.63, 293.66, 349.23];
-    const samples = new Int16Array(rate * 4);
-    const step = samples.length / notes.length;
-    notes.forEach((freq, n) => {
-        for (let i = 0; i < step; i++) {
-            const t = i / rate;
-            samples[n * step + i] = Math.sin(2 * Math.PI * freq * t) * Math.exp(-4 * t) * 9000;
-        }
-    });
-    const header = new DataView(new ArrayBuffer(44));
-    const text = (offset: number, s: string) => [...s].forEach((c, i) => header.setUint8(offset + i, c.charCodeAt(0)));
-    text(0, 'RIFF'); header.setUint32(4, 36 + samples.byteLength, true); text(8, 'WAVE');
-    text(12, 'fmt '); header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
-    header.setUint32(24, rate, true); header.setUint32(28, rate * 2, true); header.setUint16(32, 2, true); header.setUint16(34, 16, true);
-    text(36, 'data'); header.setUint32(40, samples.byteLength, true);
-    return new Blob([header, samples], { type: 'audio/wav' });
 }

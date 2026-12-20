@@ -1,21 +1,17 @@
 /**
- * The API of the demo build (`npm run build:demo`), answered inside the page. It keeps
- * the routes, status codes and error codes of packages/api so the client code runs
- * unchanged; state lives in memory and resets on reload. Nothing here goes over the
- * network, and the regular build never includes this module (see IS_DEMO).
+ * In-page API for the demo build (`npm run build:demo`). Mirrors packages/api routes and
+ * error codes so the client runs unchanged. Never bundled into regular builds (IS_DEMO).
  */
 import type { AccessStatus, AddedBot, Me, PresenceChoice, PresencePerson, PresenceProfile, PresenceStatus, RoomBan, RoomBot, RoomInfo, ServerBan, TokenResponse } from '../../lib/types';
 import { shownStatus } from '../../lib/presence';
 import { setDemoAvatars } from '../../lib/avatarUtils';
-import { DEMO_COVER, DEMO_COVER_2, DEMO_GAME, DEMO_GAME_2, demoAvatar } from './avatars';
-import { demoChat } from './chat';
-
-// Loaded with the first API request, before any list with avatars arrives.
-setDemoAvatars(demoAvatar);
 import { deriveRoomKeys } from '../../lib/roomKeys';
 import type { BotDetails } from '../../lib/bots';
+import { DEMO_GAME, DEMO_GAME_2, demoAvatar } from './avatars';
+import { demoChat } from './chat';
 
-/** Someone in a room; a bot has its details, which in a real call come from its attributes and permission. */
+setDemoAvatars(demoAvatar);
+
 interface Person { identity: string; name: string; bot?: BotDetails }
 
 interface DemoRoom {
@@ -37,48 +33,36 @@ interface DemoRoom {
     added: AddedBot[];
 }
 
-/** The visitor: an admin, so every moderation control is there to try. */
 const ME = 'demo00000000000000000000000000000you';
-/** The password of the seeded locked room; its name says it. */
 export const DEMO_PASSWORD = 'lala';
+export const MY_IDENTITY = ME;
 
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
 const person = (name: string): Person => ({ identity: `demo-${name.toLowerCase()}-${randomId()}`, name });
+const DICE_BOT: Person = {
+    identity: 'bot-dice',
+    name: 'Dice',
+    bot: {
+        name: 'Dice',
+        status: 'Ready to roll',
+        commands: [
+            { name: '!roll', description: 'dice such as 2d6' },
+            { name: '!leave', description: 'remove Dice from this room' },
+        ],
+        speaks: false,
+        chats: true,
+        listens: false,
+    },
+};
 
-const bot = (key: string, details: Omit<BotDetails, 'name'>): Person => ({ identity: `bot-${key}`, name: key[0].toUpperCase() + key.slice(1), bot: { name: key[0].toUpperCase() + key.slice(1), ...details } });
-interface RadioTrack {
-    title: string;
-    artist?: string;
-    duration?: string;
-    addedBy?: string;
-}
-
-const RADIO_TRACKS: readonly RadioTrack[] = [
-    { title: 'Teardrop', artist: 'Massive Attack', duration: '5:29' },
-    { title: 'All I Need', artist: 'Air', duration: '4:28' },
-    { title: 'Roygbiv', artist: 'Boards of Canada', duration: '2:31' },
-];
-const radioStatus = (track: RadioTrack) => [track.title, track.artist].filter(Boolean).join(' · ');
-let radioTrack = RADIO_TRACKS[0];
-export const RADIO_ID = 'bot-radio';
-const RADIO = bot('radio', {
-    status: radioStatus(radioTrack),
-    commands: [{ name: '!play', description: 'song name' }, { name: '!skip', description: 'next song' }, { name: '!queue', description: "what's next" }, { name: '!np', description: 'current song' }],
-    speaks: true, chats: true, listens: false,
-});
-
-// Bot the visitor can add to a room, as `invite:` in the config allows.
-const ADDABLE: Array<{ person: Person; online: boolean }> = [
-    { person: bot('dice', { status: 'Ready to roll', commands: [{ name: '!roll', description: 'dice such as 2d6' }, { name: '!leave', description: 'take Dice out of this room' }], speaks: false, chats: true, listens: false }), online: true },
-];
-
-const CROWD = ['Mira', 'Theo', 'Sasha', 'Ines', 'Kofi', 'Lena'].map(person);
+const [SASHA, ZOE, KOFI, BRUNO] = ['Sasha', 'Zoe', 'Kofi', 'Bruno'].map(person);
+const EVERYONE = [SASHA, ZOE, KOFI, BRUNO];
 
 function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): DemoRoom {
     return {
         id: randomId(),
         name,
-        createdAt: Date.now() - 1000 * 60 * (5 + Math.floor(Math.random() * 120)),
+        createdAt: Date.now() - 1000 * 60 * 25,
         creator: people[0]?.identity ?? ME,
         maxParticipants: 0,
         permanent: false,
@@ -94,95 +78,45 @@ function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): De
     };
 }
 
-// Seeded rooms keep fixed IDs, so a demo link like /room/lounge survives the reset on reload.
-// Chill stays empty so visitors can test their own mic, camera and screen alone.
 const rooms: DemoRoom[] = [
-    room('Lounge', [...CROWD.slice(0, 3), RADIO], { id: 'lounge', permanent: true, muted: new Set([CROWD[2].identity]), sharing: new Set([CROWD[1].identity]) }),
+    room('Lounge', [ZOE, SASHA], { id: 'lounge', permanent: true, muted: new Set([SASHA.identity]), sharing: new Set([ZOE.identity]) }),
     room('Chill', [], { id: 'chill', permanent: true }),
-    room('Gaming', CROWD.slice(3, 5), { id: 'gaming', deafened: new Set([CROWD[4].identity]) }),
-    room(`Locked · ${DEMO_PASSWORD}`, CROWD.slice(5, 6), { id: 'locked' }),
+    room(`Locked · ${DEMO_PASSWORD}`, [], { id: 'locked' }),
 ];
-// The demo server names everyone in its config, so people who close the app stay listed as
-// offline members. Some have the app open outside any call; a few are idle or busy.
-const LOBBY = ['Pia', 'Zoe'].map(person);
-const AWAY = ['Bruno', 'Clara'].map(person);
-const EVERYONE = [...CROWD, ...LOBBY, ...AWAY];
-const presence = new Map<string, PresenceStatus>(EVERYONE.map(p => [p.identity, 'online']));
-for (const p of AWAY) presence.set(p.identity, 'offline');
-for (const [p, status] of [[CROWD[4], 'idle'], [LOBBY[1], 'dnd']] as const) presence.set(p.identity, status);
-let mine: { status: PresenceChoice; idle: boolean; name: string } = { status: 'online', idle: false, name: 'You' };
 
-const chat = demoChat(ME, () => mine.name, EVERYONE);
+const presence = new Map<string, PresenceStatus>([
+    [ZOE.identity, 'online'],
+    [SASHA.identity, 'online'],
+    [KOFI.identity, 'idle'],
+    [BRUNO.identity, 'offline'],
+]);
 
-/** Called on every text chat event, as the server's event stream would deliver them. */
-export const onChatEvent = chat.onEvent;
-
-/** What answers before the rules are agreed to: the rules themselves and who you are. */
-const BEFORE_RULES = new Set(['/access', '/me', '/me/avatar', '/chats', '/rules/accept']);
-
-// What a few people share: what they play or listen to, a line about themselves, their time.
 const MIN = 60_000;
 const demoStart = Date.now();
 const PROFILES = new Map<string, PresenceProfile>([
-    [CROWD[0].identity, {
-        about: 'Sound person. Ask me about microphones, not cables.', timeZone: 'Europe/Lisbon', device: 'desktop',
-        activity: { kind: 'listening', title: 'Night Drive', artist: 'Coastal Lines', album: 'Harbor Lights', player: 'Legato', image: DEMO_COVER, durationMs: 232_000, positionMs: 70_000, positionAt: demoStart },
+    [ZOE.identity, {
+        timeZone: 'Europe/Berlin',
+        device: 'desktop',
+        activity: { kind: 'playing', name: 'Hollow Depths', startedAt: demoStart - 45 * MIN, image: DEMO_GAME },
     }],
-    [CROWD[1].identity, {
-        about: 'Streaming most evenings. The projector is packed.', timeZone: 'America/New_York', device: 'desktop',
-        activity: { kind: 'playing', name: 'Hollow Depths', startedAt: demoStart - 80 * MIN, image: DEMO_GAME },
-    }],
-    [CROWD[2].identity, {
-        about: 'Makes lo-fi loops and blames the cat for mic noise.', timeZone: 'Europe/Tallinn', device: 'desktop',
-    }],
-    [CROWD[3].identity, {
-        about: 'RNNoise deleted my keyboard and my dog. 10/10.', timeZone: 'Europe/Madrid', device: 'desktop',
-    }],
-    [CROWD[4].identity, {
-        about: 'Hauling virtual turnips across the outer rim.', timeZone: 'Africa/Accra', device: 'desktop',
+    [SASHA.identity, { timeZone: 'America/New_York', device: 'desktop' }],
+    [KOFI.identity, {
+        timeZone: 'Africa/Accra',
+        device: 'desktop',
         activity: { kind: 'playing', name: 'Orbital Freight', startedAt: demoStart - 12 * MIN, image: DEMO_GAME_2 },
     }],
-    [CROWD[5].identity, {
-        about: 'Movie night curator. Votes are totally unbiased.', timeZone: 'Europe/Warsaw', device: 'web',
-    }],
-    [LOBBY[0].identity, {
-        about: 'Definitely not a duck wearing headphones.', timeZone: 'Europe/Berlin', device: 'desktop',
-        activity: { kind: 'listening', title: 'Paper Suns', artist: 'Mono Garden', album: 'Low Tide', player: 'Spotify', image: DEMO_COVER_2, url: 'https://open.spotify.com/search/Paper%20Suns', durationMs: 198_000, positionMs: 15_000, positionAt: demoStart },
-    }],
-    [LOBBY[1].identity, { about: 'Around after 6. Do not feed after midnight.', timeZone: 'America/Los_Angeles', device: 'web' }],
-    [AWAY[0].identity, { about: 'In a hot spring. Back never.', timeZone: 'Asia/Tokyo' }],
-    [AWAY[1].identity, { about: 'Left a scarf in Lounge.', timeZone: 'Europe/London' }],
 ]);
-// The visitor's own: what Settings sends (about, time zone, device), and a song, since a
-// browser can't detect one, so the card shows what the desktop app would.
+
+let mine: { status: PresenceChoice; idle: boolean; name: string } = { status: 'online', idle: false, name: 'You' };
 let myProfile: PresenceProfile = {};
-const MY_ACTIVITY: PresenceProfile['activity'] =
-     { kind: 'listening', title: 'Night Drive', artist: 'Coastal Lines', album: 'Harbor Lights', player: 'Legato', image: DEMO_COVER, durationMs: 232_000, positionMs: 0, positionAt: demoStart };
+let myAvatarVersion: string | undefined;
 
-function describePresence(): PresencePerson[] {
-    return [
-        ...EVERYONE.map(({ identity, name }) => {
-            const status = presence.get(identity) ?? 'offline';
-            return { identity, name, status, profile: status === 'offline' ? undefined : PROFILES.get(identity) };
-        }),
-        { identity: ME, name: mine.name, avatar: myAvatarVersion, status: shownStatus(mine.status, mine.idle), profile: { ...myProfile, activity: MY_ACTIVITY } },
-    ];
-}
+const chat = demoChat(ME, () => mine.name, EVERYONE);
+export const onChatEvent = chat.onEvent;
 
-/** Someone outside a call closes the app, comes back, goes idle or returns to the keyboard. */
-function presenceActivity() {
-    const inCall = new Set(rooms.flatMap(r => r.people.map(p => p.identity)));
-    const who = pick(EVERYONE)!;
-    const status = presence.get(who.identity);
-    if (status === 'dnd') return;
-    if (status === 'offline') presence.set(who.identity, 'online');
-    else if (status === 'idle') presence.set(who.identity, 'online');
-    else if (!inCall.has(who.identity) && Math.random() < 0.4) presence.set(who.identity, 'offline');
-    else presence.set(who.identity, 'idle');
-}
+const BEFORE_RULES = new Set(['/access', '/me', '/me/avatar', '/chats', '/rules/accept']);
+const serverBans: ServerBan[] = [];
 
-const serverBans: ServerBan[] = [{ identity: person('Spammer').identity, name: 'Spammer' }];
-// Derived in the background like a real client would; the locked room is ready long before anyone reaches it.
 const lockedRoom = rooms.find(r => r.id === 'locked')!;
 const lockedKeys = (async () => {
     lockedRoom.salt = btoa(randomId());
@@ -192,23 +126,11 @@ const lockedKeys = (async () => {
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach(fn => fn());
 
-/** Called on every room change, like the `rooms_updated` server event. Returns the unsubscribe. */
 export function onRoomsChanged(fn: () => void): () => void {
     listeners.add(fn);
-    startActivity();
     return () => listeners.delete(fn);
 }
 
-/** Who is in the room, as the call's live participant list would have them. */
-export function peopleIn(roomId: string): Map<string, string> {
-    const r = rooms.find(x => x.id === roomId);
-    return new Map(r?.people.map(p => [p.identity, p.name]));
-}
-
-/** The visitor's identity, for telling their own tile and messages apart. */
-export const MY_IDENTITY = ME;
-
-/** What a call in the room would show: who is there and what each is doing. Null once the room is gone. */
 export interface CallState {
     people: readonly Person[];
     muted: ReadonlySet<string>;
@@ -223,31 +145,6 @@ export function callState(roomId: string): CallState | null {
     return r ? { people: [...r.people], muted: new Set(r.muted), deafened: new Set(r.deafened), serverMuted: new Set(r.serverMuted), sharing: new Set(r.sharing), added: [...r.added] } : null;
 }
 
-export function currentRadioTrack(): RadioTrack {
-    return radioTrack;
-}
-
-export function nextRadioTrack(): RadioTrack {
-    const current = RADIO_TRACKS.findIndex(track => radioStatus(track) === radioStatus(radioTrack));
-    return RADIO_TRACKS[(current + 1) % RADIO_TRACKS.length];
-}
-
-export function findRadioTrack(query: string): RadioTrack {
-    const normalized = query.toLowerCase();
-    return RADIO_TRACKS.find(({ title, artist }) =>
-        [title, `${artist} ${title}`, `${title} ${artist}`].some(value => value.toLowerCase() === normalized)
-    ) ?? { title: Array.from(query).slice(0, 60).join('') };
-}
-
-export function setRadioTrack(roomId: string, track: RadioTrack): void {
-    const radio = rooms.find(r => r.id === roomId)?.people.find(p => p.identity === RADIO_ID);
-    if (!radio?.bot) return;
-    radioTrack = track;
-    radio.bot = { ...radio.bot, status: radioStatus(track) };
-    changed();
-}
-
-/** The visitor is in the room's call; a no-op when they already are (the token request adds them). */
 export function enterRoom(roomId: string, name: string): void {
     const r = rooms.find(x => x.id === roomId);
     if (!r || r.people.some(p => p.identity === ME)) return;
@@ -255,20 +152,16 @@ export function enterRoom(roomId: string, name: string): void {
     changed();
 }
 
-/** The visitor's own mic, sound and screen in the call, as the sidebar and others would see them. */
 export function setMyState(roomId: string, state: { muted: boolean; deafened: boolean; sharing: boolean }): void {
     const r = rooms.find(x => x.id === roomId);
     if (!r) return;
     for (const [set, on] of [[r.muted, state.muted], [r.deafened, state.deafened], [r.sharing, state.sharing]] as const) {
         if (on) set.add(ME); else set.delete(ME);
     }
-    callRoom = roomId;
     changed();
 }
 
-/** The visitor's demo call ended: they leave the room's participant list. */
 export function leaveRoom(roomId: string): void {
-    if (callRoom === roomId) callRoom = null;
     const r = rooms.find(x => x.id === roomId);
     if (!r) return;
     removePerson(r, ME);
@@ -278,6 +171,16 @@ export function leaveRoom(roomId: string): void {
 function removePerson(r: DemoRoom, identity: string) {
     r.people = r.people.filter(p => p.identity !== identity);
     for (const set of [r.muted, r.deafened, r.serverMuted, r.voiced, r.sharing]) set.delete(identity);
+}
+
+function describePresence(): PresencePerson[] {
+    return [
+        ...EVERYONE.map(({ identity, name }) => {
+            const status = presence.get(identity) ?? 'offline';
+            return { identity, name, status, profile: status === 'offline' ? undefined : PROFILES.get(identity) };
+        }),
+        { identity: ME, name: mine.name, avatar: myAvatarVersion, status: shownStatus(mine.status, mine.idle), profile: myProfile },
+    ];
 }
 
 function describe(r: DemoRoom): RoomInfo {
@@ -299,7 +202,6 @@ function describe(r: DemoRoom): RoomInfo {
         deafenedParticipants: [...r.deafened],
         serverMutedParticipants: [...r.serverMuted],
         voicedParticipants: [...r.voiced],
-        // Every demo room lets everyone speak.
         cannotSpeakParticipants: [],
         listeningParticipants: r.people.filter(p => p.bot?.listens).map(p => p.identity),
         canAddBots: true,
@@ -307,60 +209,16 @@ function describe(r: DemoRoom): RoomInfo {
     };
 }
 
-// People drift between rooms, mute and share screens, so the sidebar looks like a live server.
-// While the visitor is in a call, much of it happens in or around their room.
-const MAX_CROWD = 5;
-let callRoom: string | null = null;
-let activity: ReturnType<typeof setInterval> | undefined;
-const pick = <T,>(list: T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
-function startActivity() {
-    if (activity) return;
-    activity = setInterval(() => {
-        if (Math.random() < 0.3) {
-            presenceActivity();
-            changed();
-            return;
-        }
-        // Bots stay where they are.
-        const busy = rooms.filter(r => r.people.some(p => p.identity !== ME && !p.bot));
-        const mine = rooms.find(r => r.id === callRoom);
-        const from = (mine && busy.includes(mine) && Math.random() < 0.4 ? mine : undefined) ?? pick(busy);
-        if (!from) return;
-        const others = from.people.filter(p => p.identity !== ME && !p.bot);
-        const who = others[Math.floor(Math.random() * others.length)];
-        const roll = Math.random();
-        if (roll < 0.35) {
-            const to = rooms.filter(r => r !== from && !r.salt && r.id !== 'chill' && r.people.length < (r.maxParticipants || MAX_CROWD));
-            const target = (mine && to.includes(mine) && Math.random() < 0.5 ? mine : undefined) ?? pick(to);
-            if (!target || from.bans.some(b => b.identity === who.identity)) return;
-            removePerson(from, who.identity);
-            target.people.push(who);
-        } else if (roll < 0.75) {
-            if (from.muted.has(who.identity)) from.muted.delete(who.identity);
-            else from.muted.add(who.identity);
-        } else if (from.sharing.has(who.identity)) {
-            from.sharing.delete(who.identity);
-        } else if (from.sharing.size < 2) {
-            // Up to two at once, so the one not on view shows as a thumbnail.
-            from.sharing.add(who.identity);
-        }
-        changed();
-    }, 14000);
-}
-
 type Body = Record<string, unknown>;
-let myAvatarVersion: string | undefined;
 const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const ok = () => json(200, { ok: true });
 const fail = (status: number, error: string) => json(status, { error });
 
-/** Answers one API request, given the path after `/api`, as packages/api would. */
 export async function handle(path: string, init: RequestInit = {}): Promise<Response> {
     const method = (init.method ?? 'GET').toUpperCase();
     const body: Body = typeof init.body === 'string' ? JSON.parse(init.body) : {};
-    // A little latency keeps loading states visible, as they are against a server.
-    await new Promise(resolve => setTimeout(resolve, 120));
+    await new Promise(resolve => setTimeout(resolve, 60));
 
     if (chat.rulesPending() && !BEFORE_RULES.has(path.split('?')[0])) return fail(403, 'rules_required');
     const chatAnswer = chat.handle(path, method, init);
@@ -368,7 +226,6 @@ export async function handle(path: string, init: RequestInit = {}): Promise<Resp
 
     if (path === '/access' && method === 'GET') return json(200, { required: false, granted: true } satisfies AccessStatus);
     if (path === '/me') return json(200, { identity: ME, role: 'admin', allowed: true, canCreateRooms: true, serverName: 'Lala', avatar: myAvatarVersion, textChats: true } satisfies Me);
-    // The picture stays on the page (DemoCall shows the visitor's own copy); only its version is kept.
     if (path === '/me/avatar' && method === 'POST') {
         myAvatarVersion = Math.random().toString(16).slice(2, 10).padEnd(16, '0');
         return json(200, { avatar: myAvatarVersion });
@@ -382,7 +239,6 @@ export async function handle(path: string, init: RequestInit = {}): Promise<Resp
         mine = { status: body.status as PresenceChoice, idle: !!body.idle, name: String(body.name ?? '').slice(0, 50) || 'You' };
         const sent = (body.profile ?? {}) as PresenceProfile;
         const next: PresenceProfile = { about: typeof sent.about === 'string' ? sent.about.slice(0, 190) : undefined, timeZone: sent.timeZone, device: sent.device };
-        // Like the server: only a change others would see announces.
         if (JSON.stringify(next) !== JSON.stringify(myProfile)) { myProfile = next; changed(); }
         return new Response(null, { status: 204 });
     }
@@ -415,33 +271,33 @@ function roomBots(roomId: string, key: string | undefined, method: string): Resp
     const r = rooms.find(x => x.id === roomId);
     if (!r) return fail(404, 'room_not_found');
     if (!key && method === 'GET') {
-        const bots: RoomBot[] = ADDABLE.map(({ person, online }) => ({
-            key: person.identity.slice(4), identity: person.identity, name: person.name,
-            listens: !!person.bot?.listens, online, added: r.added.some(a => a.identity === person.identity),
-        }));
+        const bots: RoomBot[] = [{
+            key: 'dice',
+            identity: DICE_BOT.identity,
+            name: DICE_BOT.name,
+            listens: false,
+            online: true,
+            added: r.added.some(a => a.identity === DICE_BOT.identity),
+        }];
         return json(200, { bots });
     }
-    const entry = ADDABLE.find(a => a.person.identity === `bot-${key}`);
-    if (!entry) return fail(404, 'bot_not_found');
-    const identity = entry.person.identity;
+    if (key !== 'dice') return fail(404, 'bot_not_found');
     if (method === 'POST') {
         if (r.salt) return fail(409, 'password_room');
-        if (!entry.online) return fail(409, 'bot_offline');
-        const created = !r.added.some(a => a.identity === identity);
-        if (created) r.added.push({ identity, addedBy: ME, addedByName: r.people.find(p => p.identity === ME)?.name ?? 'You' });
+        const created = !r.added.some(a => a.identity === DICE_BOT.identity);
+        if (created) r.added.push({ identity: DICE_BOT.identity, addedBy: ME, addedByName: r.people.find(p => p.identity === ME)?.name ?? 'You' });
         changed();
-        // It takes the bot a moment to come, as a real one would.
         setTimeout(() => {
-            if (!r.added.some(a => a.identity === identity) || r.people.some(p => p.identity === identity)) return;
-            r.people.push(entry.person);
+            if (!r.added.some(a => a.identity === DICE_BOT.identity) || r.people.some(p => p.identity === DICE_BOT.identity)) return;
+            r.people.push(DICE_BOT);
             changed();
-        }, 1200);
+        }, 700);
         return json(created ? 201 : 200, { ok: true });
     }
     if (method === 'DELETE') {
-        if (!r.added.some(a => a.identity === identity)) return fail(404, 'not_found');
-        r.added = r.added.filter(a => a.identity !== identity);
-        removePerson(r, identity);
+        if (!r.added.some(a => a.identity === DICE_BOT.identity)) return fail(404, 'not_found');
+        r.added = r.added.filter(a => a.identity !== DICE_BOT.identity);
+        removePerson(r, DICE_BOT.identity);
         changed();
         return ok();
     }
@@ -493,16 +349,15 @@ function moderate(r: DemoRoom, action: string, body: Body): Response {
             if (body.muted) r.serverMuted.add(target); else r.serverMuted.delete(target);
             break;
         case 'move': {
-            // The same refusals as packages/api: a different, open room with space.
             const to = rooms.find(x => x.id === body.to);
-            const person = r.people.find(p => p.identity === target);
+            const targetPerson = r.people.find(p => p.identity === target);
             if (!to || to === r) return fail(to ? 400 : 404, to ? 'invalid_input' : 'room_not_found');
-            if (!person || target === ME) return fail(person ? 400 : 404, person ? 'invalid_input' : 'not_found');
+            if (!targetPerson || target === ME) return fail(targetPerson ? 400 : 404, targetPerson ? 'invalid_input' : 'not_found');
             if (to.key) return fail(400, 'password_room');
             if (to.bans.some(b => b.identity === target)) return fail(403, 'banned');
             if (to.maxParticipants && to.people.length >= to.maxParticipants) return fail(403, 'room_full');
             removePerson(r, target);
-            to.people.push(person);
+            to.people.push(targetPerson);
             break;
         }
         case 'voice':
