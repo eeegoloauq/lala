@@ -59,7 +59,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const [inputs, setInputsState] = useState<ThemeInputs>(() => ({ serverTheme: readServerTheme() }));
     const setInputs = useCallback((patch: Partial<ThemeInputs>) => setInputsState(prev => ({ ...prev, ...patch })), []);
     const [userCss, setUserCssState] = useState(() => read(STORAGE_KEYS.userCss) ?? '');
-    const { serverTheme, accent } = inputs;
+    const { serverTheme: rawServerTheme, accent } = inputs;
+    // Ignore a theme id this build doesn't have (e.g. an older API sending a removed theme).
+    const serverTheme = rawServerTheme && isTheme(rawServerTheme.base) ? rawServerTheme : undefined;
 
     const followsServer = choice === null || choice === 'server';
     const theme: Theme = choice !== null && choice !== 'server' ? choice : serverTheme?.base ?? DEFAULT_THEME;
