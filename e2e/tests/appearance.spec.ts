@@ -27,8 +27,8 @@ async function pickTheme(page: Page, label: string) {
 
 test('the server theme is the default until someone picks their own', async ({ browser }) => {
     const { page, errors } = await enter(browser, 'Painter');
-    // lala-e2e.yaml: light with a blue accent and smaller corners.
-    await expect.poll(() => look(page)).toEqual({ theme: 'light', accent: '#3366ff', radius: '4px' });
+    // lala-e2e.yaml: discord with a blue accent and smaller corners.
+    await expect.poll(() => look(page)).toEqual({ theme: 'discord', accent: '#3366ff', radius: '4px' });
 
     await pickTheme(page, 'Dark');
     await expect.poll(() => look(page)).toEqual({ theme: 'dark', accent: '', radius: '' });
@@ -37,7 +37,7 @@ test('the server theme is the default until someone picks their own', async ({ b
     await page.reload();
     await expect.poll(() => look(page)).toEqual({ theme: 'dark', accent: '', radius: '' });
 
-    // The list works from the keyboard too: End goes to the last theme (light), Enter picks it.
+    // The list works from the keyboard too: End goes to the last theme (winxp), Enter picks it.
     await openAppearance(page);
     const select = page.getByRole('combobox', { name: 'Theme' });
     await select.focus();
@@ -45,7 +45,7 @@ test('the server theme is the default until someone picks their own', async ({ b
     await expect(select).toHaveAttribute('aria-expanded', 'true');
     await select.press('End');
     await select.press('Enter');
-    await expect.poll(() => look(page)).toMatchObject({ theme: 'light' });
+    await expect.poll(() => look(page)).toMatchObject({ theme: 'winxp' });
     await expect(select).toHaveAttribute('aria-expanded', 'false');
     expect(errors).toEqual([]);
 });

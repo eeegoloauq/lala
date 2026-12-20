@@ -21,10 +21,6 @@ import './profile-card.css';
 const WIDTH = 288;
 const MARGIN = 12;
 
-/** A shortened identity for people; a bot's is short and readable as is. */
-const shortIdentity = (identity: string) =>
-    isBotIdentity(identity) || identity.length <= 12 ? identity : `${identity.slice(0, 4)}…${identity.slice(-4)}`;
-
 /** The open profile card, if any; mounted once in App. */
 export function ProfileCardHost({ rooms, onEditProfile }: { rooms: RoomInfo[]; onEditProfile: () => void }) {
     const open = useOpenProfile();
@@ -122,7 +118,6 @@ function ProfileCard({ identity, name, x, y, room, roomAdmin, onEditProfile }: P
                         {isBot && <BotBadge />}
                         {bot?.listens && <ListensMark />}
                     </h3>
-                    <div className="profile-identity" title={identity}>{shortIdentity(identity)}</div>
                     {status && (
                         <div className="profile-presence">
                             <StatusDot status={status} labelled={false} />

@@ -796,10 +796,27 @@
 }
 
 .cp-header-tools .tc-header-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border: none;
     background: none;
+}
+
+@media (max-width: 640px) {
+    .tc-header {
+        height: calc(56px + env(safe-area-inset-top, 0px));
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .tc-header-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .cp-header-tools .tc-header-btn {
+        width: 40px;
+        height: 40px;
+    }
 }
 
 .tc-pins {

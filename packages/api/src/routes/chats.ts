@@ -10,7 +10,7 @@ import { sanitizeDisplayText, sanitizeMessageText } from '../lib/sanitize';
 import { sendToAllowed } from '../lib/sse';
 import { acceptRules, acceptedAmong, requireRules, rulesFor, rulesPending } from '../lib/rules';
 import { INLINE_TYPES } from '../lib/media';
-import { attachFiles, drainRequest, fileMetas, fileOnDisk, removeFiles, storeUpload } from '../lib/chatFiles';
+import { attachFiles, drainRequest, fileMetas, fileOnDisk, removeFiles, storeUpload, touchFile } from '../lib/chatFiles';
 import {
     EMOJI, MAX_ATTACHMENTS, MAX_TEXT, MESSAGE_ID, addMessage, deleteMessage, findMessage, lastMessageIds,
     listMessages, listPins, mentionsOf, pin, presentOne, previewOf, react, unpin, type StoredMessage,
@@ -106,6 +106,7 @@ export function createChatsRouter(): Router {
             res.status(404).json({ error: 'not_found' });
             return;
         }
+        touchFile(String(req.params.id), file.meta);
         const inline = INLINE_TYPES.has(file.meta.type);
         const ascii = file.meta.name.replace(/[^\x20-\x7e]|["\\]/g, '_');
         res.set({

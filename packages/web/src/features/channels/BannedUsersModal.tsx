@@ -52,7 +52,10 @@ export function BannedUsersModal({ roomId, onClose }: Props) {
     return (
         <div className="modal-overlay" onKeyDown={handleKeyDown} onClick={(e) => e.target === e.currentTarget && onClose()}>
             <div className="modal">
-                <h3>{t('roomAdmin.bannedUsers')}</h3>
+                <div className="modal-head">
+                    <h3>{t('roomAdmin.bannedUsers')}</h3>
+                    <button type="button" className="modal-close" onClick={onClose} title={t('chat.close')} aria-label={t('chat.close')}>✕</button>
+                </div>
 
                 {error && <p className="bum-error">{error}</p>}
 
@@ -84,7 +87,7 @@ export function BannedUsersModal({ roomId, onClose }: Props) {
 
                 <div className="modal-actions">
                     <button type="button" className="btn btn-ghost" onClick={onClose}>
-                        {t('createRoom.cancel')}
+                        {t('chat.close')}
                     </button>
                 </div>
             </div>

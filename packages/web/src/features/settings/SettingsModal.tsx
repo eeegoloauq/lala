@@ -83,7 +83,7 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
     if (!el) return;
     const onScroll = () => {
       const scrollTop = el.scrollTop;
-      let current: Section = 'devices';
+      let current: Section = 'profile';
       sectionRefs.current.forEach((ref, id) => {
         if (ref.offsetTop - 60 <= scrollTop) current = id;
       });

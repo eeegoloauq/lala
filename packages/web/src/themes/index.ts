@@ -18,10 +18,10 @@ export type Theme = ThemeId;
  */
 export const THEME_LABELS: Record<Theme, string> = {
     discord: 'settings.themeDiscord',
-    winxp: 'settings.themeWinXP',
     dark: 'settings.themeDark',
     amoled: 'settings.themeAmoled',
     light: 'settings.themeLight',
+    winxp: 'settings.themeWinXP',
 };
 
 /** The look for someone who hasn't picked one, on a server that sets none (index.html matches it). */

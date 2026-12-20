@@ -119,7 +119,7 @@ const OPEN: Config = {
     bots: new Map(),
     chats: [],
     chatHistory: { messages: 10_000 },
-    chatFiles: { space: 1024 ** 3 },
+    chatFiles: { space: 1024 ** 3, maxFile: 100 * 1024 * 1024 },
 };
 
 /** A chat's ID when the config gives none: its name in lowercase, other characters as dashes. */
@@ -329,7 +329,7 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
         return result >= 1024 * 1024 ? result : fail(path, 'expected a size such as 500MB or 2GB, at least 1MB');
     };
     const space = bytes(filesRaw.space, 'chatFiles.space', OPEN.chatFiles.space);
-    const maxFile = filesRaw.maxFile === undefined ? undefined : bytes(filesRaw.maxFile, 'chatFiles.maxFile', space);
+    const maxFile = filesRaw.maxFile === undefined ? OPEN.chatFiles.maxFile : bytes(filesRaw.maxFile, 'chatFiles.maxFile', space);
 
     return {
         name: serverName, theme, users, guests: (top.guests as boolean | undefined) ?? true, createRooms, defaults, rooms, bots,

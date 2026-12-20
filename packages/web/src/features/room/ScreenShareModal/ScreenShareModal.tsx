@@ -114,7 +114,10 @@ export function ScreenShareModal({ settings, onUpdateSettings, onConfirm, onCanc
     return (
         <div className="ss-backdrop" onClick={onCancel}>
             <div className={`ss-modal ${showSourcePicker ? 'ss-modal-large' : ''}`} onClick={(e) => e.stopPropagation()}>
-                <h3 className="ss-title">{t('screenShare.title')}</h3>
+                <div className="modal-head">
+                    <h3 className="ss-title">{t('screenShare.title')}</h3>
+                    <button type="button" className="modal-close" onClick={onCancel} title={t('chat.close')} aria-label={t('chat.close')}>✕</button>
+                </div>
                 {isElectron && IS_LINUX && audio && (
                     <div className="ss-audio-warning">{t('screenShare.linuxAudioWarning')}</div>
                 )}

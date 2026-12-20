@@ -8,6 +8,7 @@ const { parseConfig, rulesVersion } = await import('../src/lib/config');
 const media = await import('../src/lib/media');
 const { sanitizeMessageText } = await import('../src/lib/sanitize');
 const { EMOJI, mentionedIn, previewOf, compareIds } = await import('../src/lib/chats');
+const { evictionOrder } = await import('../src/lib/chatFiles');
 
 /** An EXIF (TIFF, little-endian) block with an orientation and a GPS latitude. */
 function exif(orientation: number): Buffer {
@@ -161,7 +162,7 @@ describe('chats in the config', () => {
         assert.deepEqual(config.chatHistory, { days: 7, messages: 10_000 });
         // Nothing ever deleted: no age limit and no count limit.
         assert.deepEqual(parseConfig({ chatHistory: { messages: 0 } }).chatHistory, { days: undefined, messages: 0 });
-        assert.deepEqual(config.chatFiles, { space: 2 * 1024 ** 3, maxFile: undefined });
+        assert.deepEqual(config.chatFiles, { space: 2 * 1024 ** 3, maxFile: 100 * 1024 * 1024 });
         assert.equal(parseConfig({ chatFiles: { maxFile: '25MB' } }).chatFiles.maxFile, 25 * 1024 ** 2);
     });
 
@@ -169,12 +170,12 @@ describe('chats in the config', () => {
         assert.notEqual(rulesVersion('Be kind.'), rulesVersion('Be kind!'));
     });
 
-    test('defaults: no chats, no rules, 10,000 messages a chat with no age limit, 1 GB', () => {
+    test('defaults: no chats, no rules, 10,000 messages a chat with no age limit, 1 GB space, 100 MB max file', () => {
         const config = parseConfig({});
         assert.deepEqual(config.chats, []);
         assert.equal(config.rules, undefined);
         assert.deepEqual(config.chatHistory, { days: undefined, messages: 10_000 });
-        assert.deepEqual(config.chatFiles, { space: 1024 ** 3, maxFile: undefined });
+        assert.deepEqual(config.chatFiles, { space: 1024 ** 3, maxFile: 100 * 1024 * 1024 });
     });
 
     test('mistakes stop the server with the line they are on', () => {
@@ -217,5 +218,18 @@ describe('messages', () => {
 
     test('IDs sort by time, then sequence', () => {
         assert.deepEqual(['10-1', '9-5', '10-0'].sort(compareIds), ['9-5', '10-0', '10-1']);
+    });
+
+    test('file eviction removes large stale files before small, viewed, or pinned ones', () => {
+        const now = 1_000_000_000;
+        const day = 24 * 60 * 60 * 1000;
+        const base = { name: 'f', type: 'image/png', channel: 'general', uploader: 'u1' };
+        const ordered = evictionOrder([
+            { id: 'old-small', meta: { ...base, size: 200_000, at: now - 30 * day, message: '1-0' } },
+            { id: 'stale-large', meta: { ...base, size: 50_000_000, at: now - 5 * day, message: '2-0' } },
+            { id: 'viewed-large', meta: { ...base, size: 50_000_000, at: now - 20 * day, lastSeen: now - 60_000, message: '3-0' } },
+            { id: 'pinned-huge', meta: { ...base, size: 90_000_000, at: now - 100 * day, message: '4-0' } },
+        ], new Set(['general:4-0']), now);
+        assert.deepEqual(ordered.map((e) => e.id), ['stale-large', 'old-small', 'viewed-large', 'pinned-huge']);
     });
 });

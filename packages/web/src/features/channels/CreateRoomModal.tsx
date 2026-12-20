@@ -50,7 +50,10 @@ export function CreateRoomModal({ onConfirm, onClose }: Props) {
     return (
         <div className="modal-overlay" onKeyDown={handleKeyDown} onClick={(e) => e.target === e.currentTarget && onClose()}>
             <div className="modal crm-modal">
-                <h3>{t('createRoom.title')}</h3>
+                <div className="modal-head">
+                    <h3>{t('createRoom.title')}</h3>
+                    <button type="button" className="modal-close" onClick={onClose} title={t('chat.close')} aria-label={t('chat.close')}>✕</button>
+                </div>
 
                 <form onSubmit={handleSubmit}>
                     <div className="input-group">

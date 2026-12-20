@@ -66,9 +66,8 @@ export function FocusLayout({ below, initialIdentity, onExit, onStopShare }: Foc
                         avatarOnly={!content}
                         title={hasContent ? t('focus.focusOn', { name: p.name || p.identity }) : undefined}
                         onClick={(e) => {
-                            if (hasContent) pin(p.identity);
-                            // A tap has no right button, so on touch screens it also opens the menu.
-                            if (isTouchDevice) openMenu(p, e);
+                            if (hasContent && p.identity !== selectedIdentity) pin(p.identity);
+                            else if (isTouchDevice) openMenu(p, e);
                         }}
                         onContextMenu={(e) => openMenu(p, e)}
                     >

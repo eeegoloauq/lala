@@ -57,7 +57,7 @@ chatFiles:
 
 # The default theme for anyone who hasn't picked one (tests/appearance.spec.ts).
 theme:
-  base: light
+  base: discord
   colors:
     accent: "#3366ff"
   sizes:

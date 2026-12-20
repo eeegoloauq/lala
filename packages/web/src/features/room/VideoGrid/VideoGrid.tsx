@@ -84,8 +84,8 @@ export function VideoGrid({ onFocusTile, onCamEnabled }: VideoGridProps) {
                             trackRef={trackRef}
                             audioMuted={isLocal ? audioMuted : undefined}
                             avatarUrl={avatarCache?.get(p.identity)}
-                            // A tap has no right button, so on touch screens it opens the menu.
-                            onClick={isTouchDevice ? openMenu : canFocus ? focusTile : undefined}
+                            // Tapping active video/screen focuses it on touch too; audio-only tiles open the menu.
+                            onClick={canFocus ? focusTile : isTouchDevice ? openMenu : undefined}
                             onFlip={isLocal && isTouchDevice ? handleFlip : undefined}
                             onContextMenu={openMenu}
                         />

@@ -55,16 +55,6 @@ export function AppearanceSection({ headerRef, settings, onUpdate }: AppearanceS
             <span className="toggle-slider" />
           </label>
         </div>
-        <div className="settings-row">
-          <div>
-            <div className="settings-row-label">{t('settings.simulcast')}</div>
-            <div className="settings-row-desc">{t('settings.simulcastHint')}</div>
-          </div>
-          <label className="toggle">
-            <input type="checkbox" className="toggle-input" checked={settings.simulcast} onChange={(e) => onUpdate({ simulcast: e.target.checked })} />
-            <span className="toggle-slider" />
-          </label>
-        </div>
       </div>
 
       <div className="settings-section">
@@ -75,7 +65,7 @@ export function AppearanceSection({ headerRef, settings, onUpdate }: AppearanceS
           </div>
           <div className="accent-picker-row">
             <label className="accent-swatch-label">
-              <input type="color" className="accent-color-input" value={settings.accentColor || '#7c3aed'} onChange={(e) => onUpdate({ accentColor: e.target.value })} />
+              <input type="color" className="accent-color-input" value={settings.accentColor || '#5865f2'} onChange={(e) => onUpdate({ accentColor: e.target.value })} />
               <span className="accent-swatch" style={{ background: settings.accentColor || 'var(--accent)' }} />
             </label>
             {settings.accentColor && <button className="accent-reset-btn" onClick={() => onUpdate({ accentColor: undefined })}>{t('settings.reset')}</button>}

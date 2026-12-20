@@ -105,7 +105,28 @@
   }
 
   .cp-panel.cp-overlay .cp-header {
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding: 8px 12px;
+  }
+
+  .cp-close,
+  .cp-back {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  .cp-attach-btn,
+  .cp-emoji-btn,
+  .cp-send {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cp-staged-btn,
+  .cp-replying-cancel {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
   }
 
   .cp-resize {
@@ -232,18 +253,24 @@
 }
 
 .cp-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 14px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  transition: color var(--transition-fast);
+  font-size: 16px;
+  border-radius: 6px;
+  transition: background var(--transition-fast), color var(--transition-fast);
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .cp-close:hover {
+  background: var(--bg-hover);
   color: var(--text-primary);
 }
 
@@ -859,8 +886,8 @@
 }
 
 .cp-staged-btn {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -868,7 +895,7 @@
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.6);
   color: white;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -910,8 +937,8 @@
 }
 
 .cp-back {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -919,8 +946,9 @@
   border-radius: 6px;
   background: none;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: 16px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .cp-back:hover {
@@ -952,14 +980,17 @@
 }
 
 .cp-replying-cancel {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   border-radius: 50%;
   background: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .cp-replying-cancel:hover {

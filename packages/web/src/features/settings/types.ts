@@ -77,7 +77,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   screenShareAudio: true,
   noiseSuppressionMode: 'browser',
   silenceGate: 0,
-  chatTTS: true,
+  chatTTS: false,
   chatNotifications: true,
   ttsVolume: 15,
   ttsReadOwn: false,

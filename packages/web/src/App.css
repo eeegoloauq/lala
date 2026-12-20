@@ -6,12 +6,6 @@
     position: relative;
 }
 
-/* ─── Sidebar wrapper (handles mobile show/hide) ─── */
-.sidebar-wrapper {
-    display: contents;
-    /* transparent on desktop — sidebar acts normally */
-}
-
 /* Mobile: hamburger button (hidden on desktop) */
 .sidebar-hamburger {
     display: none;
@@ -52,70 +46,10 @@
     }
 }
 
-/* Mobile overlay */
-.sidebar-mobile-overlay {
-    display: none;
-}
-
 /* ─── Mobile layout ─── */
 @media (max-width: 640px) {
-
-    /* Sidebar wrapper becomes a fixed overlay layer by default */
-    .sidebar-wrapper {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: var(--z-drawer);
-        pointer-events: none;
-        transition: none;
-    }
-
-    /* When no room is active, sidebar is the main full-screen content */
-    .app-layout.no-room .sidebar-wrapper {
-        position: static;
-        flex: 1;
-        pointer-events: auto;
-    }
-
-    .app-layout.no-room .sidebar-wrapper .sidebar {
-        position: static;
-        width: 100%;
-        height: 100%;
-        transform: translateX(0);
-        box-shadow: none;
-        border-right: none;
-    }
-
     .app-layout.no-room .main-content {
         display: none;
-    }
-
-    /* A drawer that leaves the call visible at its edge, so it reads as a layer. */
-    .sidebar-wrapper .sidebar {
-        position: absolute;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: min(85%, 360px);
-        transform: translateX(-100%);
-        transition: transform 0.25s ease;
-        pointer-events: auto;
-        box-shadow: var(--shadow-lg);
-    }
-
-    /* The wrapper covers the screen but stays transparent to taps even when open, so a tap
-       beside the drawer reaches the backdrop below it, which closes the drawer. */
-    .sidebar-wrapper.sidebar-mobile-open .sidebar {
-        transform: translateX(0);
-    }
-
-    /* Mobile overlay backdrop */
-    .sidebar-mobile-overlay {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.55);
-        z-index: calc(var(--z-drawer) - 1);
     }
 
     /* Hamburger — shown on mobile */

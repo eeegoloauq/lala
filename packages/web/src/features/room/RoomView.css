@@ -77,14 +77,19 @@
 }
 
 .screen-share-error-toast-close {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: transparent;
     border: none;
+    border-radius: 6px;
     color: inherit;
     cursor: pointer;
     opacity: 0.85;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1;
-    padding: 2px;
     flex-shrink: 0;
 }
 
@@ -118,13 +123,18 @@
 }
 
 .bot-listen-toast-close {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: transparent;
     border: none;
+    border-radius: 6px;
     color: var(--text-muted);
     cursor: pointer;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1;
-    padding: 2px;
     flex-shrink: 0;
 }
 

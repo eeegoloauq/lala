@@ -274,8 +274,8 @@
     border: none;
     color: white;
     cursor: pointer;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border-radius: var(--overlay-radius);
     display: flex;
     align-items: center;

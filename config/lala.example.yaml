@@ -74,10 +74,11 @@ chats:
 # chatHistory:
 #   messages: 10000       # per chat; 0 for no limit
 #   days: 365             # optional: also remove messages older than this
-# Files sent in chats, kept in the chat_files volume. When space runs out the oldest go first.
+# Files sent in chats, kept in the chat_files volume. When space runs out, large stale
+# files go before small or recently viewed ones; pinned messages' files are kept longest.
 # chatFiles:
 #   space: 1GB            # also raise your reverse proxy's upload limit to this
-#   maxFile: 25MB         # optional: the most one file may be; without it, the space
+#   maxFile: 100MB        # default 100MB; capped by space
 
 # Programs that join calls (see docs/api.md). Make a credential with
 # `docker compose exec api node dist/bot-secret.js <key>`: the bot gets the credential, this

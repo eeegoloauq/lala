@@ -120,7 +120,7 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
                     <span className="cp-header-tools" onMouseDown={e => e.stopPropagation()}><PinsButton channel={textChannel} myIdentity={localIdentity} /></span>
                 )}
                 {onClose && (
-                    <button className="cp-close" onMouseDown={e => e.stopPropagation()} onClick={onClose} title={t('chat.close')}>✕</button>
+                    <button className="cp-close" onMouseDown={e => e.stopPropagation()} onClick={onClose} title={t('chat.close')} aria-label={t('chat.close')}>✕</button>
                 )}
             </div>}
 

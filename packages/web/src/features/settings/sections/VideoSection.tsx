@@ -61,6 +61,16 @@ export function VideoSection({ headerRef, settings, onUpdate }: VideoSectionProp
             disabled={!cameraEffectSupported}
           />
         </div>
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.simulcast')}</div>
+            <div className="settings-row-desc">{t('settings.simulcastHint')}</div>
+          </div>
+          <label className="toggle">
+            <input type="checkbox" className="toggle-input" checked={settings.simulcast} onChange={(e) => onUpdate({ simulcast: e.target.checked })} />
+            <span className="toggle-slider" />
+          </label>
+        </div>
       </div>
     </>
   );

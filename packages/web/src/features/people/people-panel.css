@@ -113,26 +113,6 @@
     color: var(--color-success);
 }
 
-/* Narrower screens: the panel slides over the page from the right. */
-.people-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.55);
-    z-index: calc(var(--z-drawer) - 1);
-}
-
-.people-panel.people-overlay {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: var(--z-drawer);
-    width: min(85%, 300px);
-    min-width: 0;
-    box-shadow: var(--shadow-lg);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
 /* The button that shows and hides the panel, at the top right of the page. */
 .people-toggle {
     position: absolute;

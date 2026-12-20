@@ -134,8 +134,10 @@ answers the same routes inside the page.
   (allowed in, not banned, agreed to required rules); room and presence events still go to all.
 - **Files** upload first (`POST /api/chats/:id/files`, the file as the body, its name in
   `X-File-Name`), then the message names them with a spoiler flag each. Kept on disk, not in
-  Redis: one size limit for the whole server (default 1 GB), the oldest removed first, a file
-  removed with its message. An upload no message names
+  Redis: one size limit for the whole server (default 1 GB, max single file 100 MB), evicting
+  unpinned files by `size × time since last view` so large stale files leave before small or
+  actively viewed ones, keeping pinned messages' files longest, and removing a file with its
+  message. An upload no message names
   within an hour goes. The API reads the body as a stream to disk; a refused upload is read
   to its end before the answer, or a proxy turns the answer into a 502. Files are served by a
   random 128-bit ID without the device header (an `<img>` can't send it), with

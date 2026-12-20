@@ -8,6 +8,7 @@ import type { Request } from 'express';
 import type { ChatAttachment } from '@lala/shared';
 import { config } from './config';
 import { redis } from './redis';
+import { pinnedMessageKeys } from './chats';
 import {
     HEAD_BYTES, detectType, findMoov, isPicture, mp4Size, pictureSize,
     stripPictureLocation, stripVideoLocation, webmSize, type Size,
@@ -15,14 +16,17 @@ import {
 
 /**
  * Files sent with chat messages, on disk (`LALA_FILES_DIR`) under a random ID; what they
- * are is in Redis. One space limit covers them all: an upload that doesn't fit removes the
- * oldest files first, and a message whose file went shows its entry without a link. A file
- * goes with its message, and an upload no message names within an hour goes too.
+ * are is in Redis. One space limit covers them all: when space runs out, unpinned files
+ * are evicted by `size * time since last view` so large idle files go before small or
+ * recently viewed ones (pinned messages' files are kept while unpinned ones can free the
+ * space). A message whose file went shows its entry without a link. A file goes with its
+ * message, and an upload no message names within an hour goes too.
  */
 
 const META = 'lala:chat-files';      // id -> JSON FileMeta
 const BY_AGE = 'lala:chat-files-age'; // id -> uploaded at (ms)
 const PENDING_MS = 60 * 60 * 1000;
+const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 /** Pictures are read whole to remove their location; bigger ones are left as they are. */
 const MAX_PICTURE_EDIT = 64 * 1024 * 1024;
 const FILE_ID = /^[0-9a-f]{32}$/;
@@ -36,9 +40,13 @@ export interface FileMeta {
     channel: string;
     uploader: string;
     at: number;
+    /** Last time the file was served; refreshes retention on active files. */
+    lastSeen?: number;
     /** The message that names it; none while it waits for one. */
     message?: string;
 }
+
+const recentTouch = new Map<string, number>();
 
 const dir = () => resolve(process.env.LALA_FILES_DIR || 'data/chat-files');
 const pathOf = (id: string) => join(dir(), id);
@@ -98,17 +106,56 @@ export async function removeFiles(ids: string[]): Promise<void> {
     });
 }
 
-/** Removes the oldest files until `size` more bytes fit. Inside `withSpace`. */
+/**
+ * Orders files for eviction: unpinned files first, ranked by `size * time since last view`
+ * so large stale files leave before small or actively viewed ones. Pinned files are only
+ * considered last if unpinned files cannot free enough space.
+ */
+export function evictionOrder(
+    entries: Array<{ id: string; meta: FileMeta }>,
+    pinned: ReadonlySet<string>,
+    now = Date.now(),
+): Array<{ id: string; meta: FileMeta }> {
+    const isPinned = (m: FileMeta) => !!m.message && pinned.has(`${m.channel}:${m.message}`);
+    const score = (m: FileMeta) => Math.max(1, now - (m.lastSeen ?? m.at)) * Math.max(1, m.size);
+    return [...entries].sort((a, b) => {
+        const pa = isPinned(a.meta) ? 1 : 0;
+        const pb = isPinned(b.meta) ? 1 : 0;
+        if (pa !== pb) return pa - pb;
+        return score(b.meta) - score(a.meta) || a.meta.at - b.meta.at;
+    });
+}
+
+/** Removes files until `size` more bytes fit. Inside `withSpace`. */
 async function makeSpace(size: number): Promise<void> {
     const { space } = config().chatFiles;
-    while (used + size > space) {
-        const [oldest] = await redis().zrange(BY_AGE, '0', '0');
-        if (!oldest) { used = 0; return; }
-        const meta = parse(await redis().hget(META, oldest));
-        await redis().multi().hdel(META, oldest).zrem(BY_AGE, oldest).exec();
-        await unlink(pathOf(oldest)).catch(() => undefined);
-        used -= meta?.size ?? 0;
+    if (used + size <= space) return;
+    const raw = await redis().hgetall(META);
+    const entries: Array<{ id: string; meta: FileMeta }> = [];
+    for (const [id, json] of Object.entries(raw)) {
+        const meta = parse(json);
+        if (meta) entries.push({ id, meta });
     }
+    if (entries.length === 0) { used = 0; return; }
+    const pinned = await pinnedMessageKeys(entries.map((e) => e.meta.channel));
+    const ordered = evictionOrder(entries, pinned);
+    for (const { id, meta } of ordered) {
+        if (used + size <= space) break;
+        await redis().multi().hdel(META, id).zrem(BY_AGE, id).exec();
+        await unlink(pathOf(id)).catch(() => undefined);
+        recentTouch.delete(id);
+        used = Math.max(0, used - meta.size);
+    }
+}
+
+/** Records that a file was viewed, throttled to once per hour per file. */
+export function touchFile(id: string, meta: FileMeta): void {
+    const now = Date.now();
+    const last = recentTouch.get(id) ?? meta.lastSeen ?? 0;
+    if (now - last < TOUCH_INTERVAL_MS) return;
+    recentTouch.set(id, now);
+    if (recentTouch.size > 2000) recentTouch.clear();
+    void redis().hset(META, id, JSON.stringify({ ...meta, lastSeen: now })).catch(() => undefined);
 }
 
 /** Reads the file's type and size and removes location metadata, in the stored file. */

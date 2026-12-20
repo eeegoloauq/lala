@@ -197,6 +197,22 @@ export async function react(chat: string, id: string, emoji: string, identity: s
     return reactionsOf(result) ?? {};
 }
 
+/** All pinned message IDs as `<channel>:<messageId>` across configured and existing chats. */
+export async function pinnedMessageKeys(channels: Iterable<string>): Promise<Set<string>> {
+    const unique = [...new Set(channels)];
+    if (unique.length === 0) return new Set();
+    const pipeline = redis().pipeline();
+    for (const chat of unique) pipeline.hkeys(pinsKey(chat));
+    const results = (await pipeline.exec()) ?? [];
+    const pinned = new Set<string>();
+    unique.forEach((chat, i) => {
+        const ids = results[i]?.[1] as string[] | undefined;
+        if (!ids) return;
+        for (const id of ids) pinned.add(`${chat}:${id}`);
+    });
+    return pinned;
+}
+
 /** Pinned messages, newest pin first. */
 export async function listPins(chat: string): Promise<ChatMessage[]> {
     const pins = Object.entries(await redis().hgetall(pinsKey(chat)))

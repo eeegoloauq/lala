@@ -14,6 +14,7 @@ import { useMe } from './hooks/useMe';
 import { MeContext } from './lib/meContext';
 import { useRoute } from './hooks/useRoute';
 import { useMediaQuery } from './hooks/useMediaQuery';
+import { useVisualViewport } from './hooks/useVisualViewport';
 import { useSidebarShortcut } from './hooks/useSidebarShortcut';
 import { PeopleIcon, SidebarIcon } from './features/room/icons/Icons';
 import { PeoplePanel } from './features/people/PeoplePanel';
@@ -41,12 +42,14 @@ import { TextChannelView } from './features/text/TextChannelView';
 import { RulesView } from './features/text/RulesView';
 import type { TextTarget } from './features/text/TextChannelList';
 import { DelayedLoading } from './ui/DelayedLoading';
+import { MobileDrawer } from './ui/MobileDrawer';
 import './App.css';
 
 const SettingsModal = lazy(() => import('./features/settings/SettingsModal').then(m => ({ default: m.SettingsModal })));
 
 export default function App() {
     const { t } = useTranslation();
+    useVisualViewport();
     const { rooms, error: roomsError, addRoom, refresh: refreshRooms } = useRooms();
     const { displayName, setDisplayName } = useDisplayName();
     const { me, failed: meFailed, retry: retryMe } = useMe();
@@ -55,19 +58,7 @@ export default function App() {
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [nameDraft, setNameDraft] = useState('');
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    // The phone drawer is a history entry, so the Back button closes it as people expect.
-    // Closing it any other way drops that entry again; joining a room from it pushes the
-    // room's URL over the entry instead, which then needs no cleanup.
-    useEffect(() => {
-        if (!sidebarOpen) return;
-        window.history.pushState({ lalaDrawer: true }, '');
-        const onPop = () => setSidebarOpen(false);
-        window.addEventListener('popstate', onPop);
-        return () => {
-            window.removeEventListener('popstate', onPop);
-            if (window.history.state?.lalaDrawer) window.history.back();
-        };
-    }, [sidebarOpen]);
+    const closeSidebar = useCallback(() => setSidebarOpen(false), []);
     // Phones open the room list as a drawer over the call; wider screens dock it and may hide it.
     const isPhone = useMediaQuery('(max-width: 640px)');
     const sidebarHidden = settings.sidebarHidden && !isPhone;
@@ -136,12 +127,6 @@ export default function App() {
         else setPeopleOpen(open => !open);
     };
     const closePeople = useCallback(() => setPeopleOpen(false), []);
-    useEffect(() => {
-        if (!peopleOverlay) return;
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePeople(); };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [peopleOverlay, closePeople]);
     // The call's tiles and menus read server mutes, the floor and the rooms to move people
     // to from the same list as the sidebar.
     useEffect(() => {
@@ -300,14 +285,13 @@ export default function App() {
     return (
         <MeContext.Provider value={me}>
             <div className={`app-layout${!activeRoom && !textView ? ' no-room' : ''}${sidebarHidden ? ' sidebar-hidden' : ''}`}>
-                {sidebarOpen && (
-                    <div
-                        className="sidebar-mobile-overlay"
-                        onClick={() => setSidebarOpen(false)}
-                    />
-                )}
-
-                <div className={`sidebar-wrapper${sidebarOpen ? ' sidebar-mobile-open' : ''}`}>
+                <MobileDrawer
+                    open={sidebarOpen}
+                    side="left"
+                    onClose={closeSidebar}
+                    staticOnMobile={!activeRoom && !textView}
+                    className="sidebar-wrapper"
+                >
                     <ChannelSidebar
                         rooms={rooms}
                         roomsError={roomsError}
@@ -318,7 +302,7 @@ export default function App() {
                         onJoinRoom={handleJoinRoom}
                         onCreateRoom={handleCreateRoom}
                         onOpenSettings={() => { setSettingsOpen(true); setSidebarOpen(false); }}
-                        onClose={activeRoom ? () => setSidebarOpen(false) : undefined}
+                        onClose={activeRoom || textView ? closeSidebar : undefined}
                         onHide={() => updateSettings({ sidebarHidden: true })}
                         volumes={volumes}
                         onVolumeChange={handleVolumeChange}
@@ -328,7 +312,7 @@ export default function App() {
                         onOpenText={handleOpenText}
                         gated={rulesPending}
                     />
-                </div>
+                </MobileDrawer>
 
                 <main className={`main-content${hasPresence ? ' has-people-toggle' : ''}`}>
                     {hasPresence && (
@@ -381,11 +365,10 @@ export default function App() {
                 </main>
 
                 {peopleDocked && <PeoplePanel rooms={rooms} displayName={displayName} />}
-                {peopleOverlay && (
-                    <>
-                        <div className="people-backdrop" onClick={closePeople} />
+                {hasPresence && isPhone && (
+                    <MobileDrawer open={peopleOpen} side="right" onClose={closePeople}>
                         <PeoplePanel rooms={rooms} displayName={displayName} onClose={closePeople} />
-                    </>
+                    </MobileDrawer>
                 )}
 
                 <ProfileCardHost rooms={rooms} onEditProfile={() => setSettingsOpen(true)} />

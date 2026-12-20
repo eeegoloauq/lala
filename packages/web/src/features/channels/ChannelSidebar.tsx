@@ -248,7 +248,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                     </button>
                 )}
                 {onClose && (
-                    <button className="sidebar-close-btn panel-close" onClick={onClose} title={t('sidebar.close')}>✕</button>
+                    <button className="sidebar-close-btn panel-close" onClick={onClose} title={t('sidebar.close')} aria-label={t('sidebar.close')}>✕</button>
                 )}
             </div>
 
@@ -269,7 +269,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                             onClick={() => setShowCreateModal(true)}
                             title={t('sidebar.createChannel')}
                         >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                                 <line x1="12" y1="5" x2="12" y2="19" />
                                 <line x1="5" y1="12" x2="19" y2="12" />
                             </svg>
@@ -460,10 +460,10 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                     <span className="user-name" onDoubleClick={startRename}>{displayName || t('sidebar.anonymous')}</span>
                 )}
                 <button className="sidebar-theme-btn" onClick={cycleTheme} title={t('sidebar.theme', { name: t(`theme.${theme}`) })}>
-                    <MoonIcon size={15} />
+                    <MoonIcon size={18} />
                 </button>
                 <button className="sidebar-settings-btn" onClick={onOpenSettings} title={t('sidebar.settings')}>
-                    <SettingsIcon size={14} />
+                    <SettingsIcon size={18} />
                 </button>
             </div>
 

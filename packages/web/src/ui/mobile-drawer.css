@@ -1,0 +1,79 @@
+/* Desktop: wrapper is transparent so docked panels participate in flex layout normally. */
+.mobile-drawer {
+    display: contents;
+}
+
+.mobile-drawer-backdrop {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .mobile-drawer-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: calc(var(--z-drawer) - 1);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .mobile-drawer-backdrop.mobile-drawer-backdrop-open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .mobile-drawer {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: var(--z-drawer);
+        pointer-events: none;
+    }
+
+    .mobile-drawer > * {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: min(85%, 320px);
+        min-width: 0;
+        transition: transform 0.25s ease;
+        box-shadow: var(--shadow-lg);
+        pointer-events: none;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .mobile-drawer-left > * {
+        left: 0;
+        transform: translateX(-100%);
+    }
+
+    .mobile-drawer-right > * {
+        right: 0;
+        transform: translateX(100%);
+    }
+
+    .mobile-drawer.mobile-drawer-open > * {
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+
+    /* Full-screen static mode (e.g. channel list when no room or chat is open). */
+    .mobile-drawer.mobile-drawer-static {
+        position: static;
+        flex: 1;
+        pointer-events: auto;
+    }
+
+    .mobile-drawer.mobile-drawer-static > * {
+        position: static;
+        width: 100%;
+        height: 100%;
+        transform: translateX(0);
+        transition: none;
+        box-shadow: none;
+        border-right: none;
+        pointer-events: auto;
+    }
+}
