@@ -571,6 +571,8 @@
     "title": "Профиль: {{name}}",
     "roomAdmin": "Управляет этой комнатой.",
     "commands": "Команды",
+    "showMoreCommands": "Показать ещё {{count}}",
+    "showLessCommands": "Свернуть",
     "canDo": "Что может",
     "speaks": "Воспроизводит звук в звонке",
     "noSpeak": "Не может говорить в звонке",

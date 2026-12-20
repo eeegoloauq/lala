@@ -559,6 +559,8 @@
     "title": "Profile of {{name}}",
     "roomAdmin": "Runs this room.",
     "commands": "Commands",
+    "showMoreCommands": "Show {{count}} more",
+    "showLessCommands": "Show less",
     "canDo": "What it can do",
     "speaks": "Plays audio in the call",
     "noSpeak": "Can't speak in the call",

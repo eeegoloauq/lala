@@ -135,6 +135,28 @@
     gap: 4px;
 }
 
+.profile-commands-expanded {
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.profile-commands-toggle {
+    margin-top: 6px;
+    padding: 2px 0;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.profile-commands-toggle:hover,
+.profile-commands-toggle:focus-visible {
+    color: var(--text-primary);
+}
+
 .profile-command {
     display: grid;
     grid-template-columns: auto 1fr;

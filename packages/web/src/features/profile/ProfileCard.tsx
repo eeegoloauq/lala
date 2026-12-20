@@ -20,6 +20,7 @@ import './profile-card.css';
 
 const WIDTH = 288;
 const MARGIN = 12;
+const COMMAND_PREVIEW_COUNT = 5;
 
 /** The open profile card, if any; mounted once in App. */
 export function ProfileCardHost({ rooms, onEditProfile }: { rooms: RoomInfo[]; onEditProfile: () => void }) {
@@ -63,6 +64,7 @@ function ProfileCard({ identity, name, x, y, room, roomAdmin, onEditProfile }: P
     const [position, setPosition] = useState({ left: x, top: y });
     const [removing, setRemoving] = useState(false);
     const [removeError, setRemoveError] = useState<string | null>(null);
+    const [commandsExpanded, setCommandsExpanded] = useState(false);
     // A bot someone added: they and the room's moderators can take it out again.
     const added = isBot ? room?.addedBots?.find(b => b.identity === identity) : undefined;
     const mayRemove = !!room && !!added && (added.addedBy === me?.identity || room.canModerate);
@@ -164,19 +166,30 @@ function ProfileCard({ identity, name, x, y, room, roomAdmin, onEditProfile }: P
                     </p>
                 )}
                 {bot?.status && <p className="profile-status">{bot.status}</p>}
-                {bot && bot.commands.length > 0 && (
-                    <div>
-                        <h4 className="profile-label">{t('profile.commands')}</h4>
-                        <div className="profile-commands">
-                            {bot.commands.map(c => (
-                                <button key={c.name} className="profile-command" onClick={() => pickCommand(c.name)}>
-                                    <code>{c.name}</code>
-                                    {c.description && <span className="profile-command-desc">{c.description}</span>}
+                {bot && bot.commands.length > 0 && (() => {
+                    const hasMore = bot.commands.length > COMMAND_PREVIEW_COUNT;
+                    const visible = commandsExpanded || !hasMore ? bot.commands : bot.commands.slice(0, COMMAND_PREVIEW_COUNT);
+                    return (
+                        <div>
+                            <h4 className="profile-label">{t('profile.commands')}</h4>
+                            <div className={`profile-commands${commandsExpanded ? ' profile-commands-expanded' : ''}`}>
+                                {visible.map(c => (
+                                    <button key={c.name} className="profile-command" onClick={() => pickCommand(c.name)}>
+                                        <code>{c.name}</code>
+                                        {c.description && <span className="profile-command-desc">{c.description}</span>}
+                                    </button>
+                                ))}
+                            </div>
+                            {hasMore && (
+                                <button type="button" className="profile-commands-toggle" onClick={() => setCommandsExpanded(v => !v)}>
+                                    {commandsExpanded
+                                        ? t('profile.showLessCommands')
+                                        : t('profile.showMoreCommands', { count: bot.commands.length - COMMAND_PREVIEW_COUNT })}
                                 </button>
-                            ))}
+                            )}
                         </div>
-                    </div>
-                )}
+                    );
+                })()}
                 {rights && (
                     <div className="profile-rights">
                         <h4 className="profile-label">{t('profile.canDo')}</h4>
