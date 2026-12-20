@@ -3,7 +3,7 @@
 Self-hosted voice, video and text chat built on [LiveKit](https://livekit.io/). No accounts and no database server to run: rooms are ephemeral, a
 call's chat goes over data channels, and room state and text chat history live in Redis.
 
-- Voice and video with configurable audio quality (speech / music / high-quality stereo)
+- Voice and video with configurable audio quality (telephone 12 kbps / speech / music / high-quality stereo / ultra stereo 192 kbps)
 - End-to-end encryption for password-protected rooms in browsers that support it (AES-GCM)
 - Screen sharing with quality/FPS controls; the desktop app also shares system audio
   (in Chromium on Linux with Wayland and an NVIDIA GPU the shared picture can flicker black, a Chromium capture issue; Firefox and the desktop app share cleanly)
