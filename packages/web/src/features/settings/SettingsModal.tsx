@@ -38,6 +38,8 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
   const [activeSection, setActiveSection] = useState<Section>('profile');
   const [micMonitor, setMicMonitor] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
+  const navItemRefs = useRef<Map<Section, HTMLButtonElement>>(new Map());
   const sectionRefs = useRef<Map<Section, HTMLElement>>(new Map());
 
   const NAV: { group: string; items: { id: Section; label: string }[] }[] = useMemo(() => [
@@ -83,17 +85,30 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
     if (!el) return;
     const onScroll = () => {
       const scrollTop = el.scrollTop;
+      const atBottom = scrollTop + el.clientHeight >= el.scrollHeight - 4;
       let current: Section = 'profile';
+      let last: Section = 'profile';
       sectionRefs.current.forEach((ref, id) => {
         if (ref.offsetTop - 60 <= scrollTop) current = id;
+        last = id;
       });
-      setActiveSection(current);
+      setActiveSection(atBottom ? last : current);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Keep the active tab visible when the nav strip scrolls horizontally (mobile).
+  useEffect(() => {
+    const nav = navRef.current;
+    const btn = navItemRefs.current.get(activeSection);
+    if (!nav || !btn || nav.scrollWidth <= nav.clientWidth) return;
+    const targetLeft = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeSection]);
+
   const scrollTo = useCallback((id: Section) => {
+    setActiveSection(id);
     const ref = sectionRefs.current.get(id);
     if (ref && contentRef.current) {
       contentRef.current.scrollTo({ top: ref.offsetTop - 16, behavior: 'smooth' });
@@ -102,6 +117,12 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
 
   const setSectionRef = (id: Section) => (el: HTMLElement | null) => {
     if (el) sectionRefs.current.set(id, el);
+    else sectionRefs.current.delete(id);
+  };
+
+  const setNavItemRef = (id: Section) => (el: HTMLButtonElement | null) => {
+    if (el) navItemRefs.current.set(id, el);
+    else navItemRefs.current.delete(id);
   };
 
   return (
@@ -112,14 +133,23 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
 
         {/* -- Sidebar -- */}
         <div className="settings-sidebar">
-          <div className="settings-sidebar-nav">
+          <div className="settings-sidebar-header">
             <div className="settings-sidebar-title">{t('settings.title')}</div>
+            <button className="settings-close-circle" onClick={handleClose} title={t('chat.close')} aria-label={t('chat.close')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div className="settings-sidebar-nav" ref={navRef}>
             {NAV.map(group => (
               <div key={group.group} className="settings-nav-group">
                 <div className="settings-nav-group-label">{group.group}</div>
                 {group.items.map(item => (
                   <button
                     key={item.id}
+                    ref={setNavItemRef(item.id)}
                     className={`settings-nav-item${activeSection === item.id ? ' active' : ''}`}
                     onClick={() => scrollTo(item.id)}
                   >
@@ -133,13 +163,6 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
 
         {/* -- Content -- */}
         <div className="settings-content-area" ref={contentRef}>
-          <button className="settings-close-circle" onClick={handleClose} title={t('chat.close')}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-
           <div className="settings-content-container">
 
             <ProfileSection

@@ -102,7 +102,7 @@ export function EditRoomModal({ room, onClose }: Props) {
                                         <input
                                             className="input"
                                             type={showPassword ? 'text' : 'password'}
-                                            placeholder={hasPassword ? t('editRoom.passwordNewPlaceholder') : t('createRoom.passwordPlaceholder')}
+                                            placeholder={hasPassword ? t('editRoom.passwordNewPlaceholder') : undefined}
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             autoComplete="new-password"

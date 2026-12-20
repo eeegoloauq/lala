@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { compressAvatar } from '../../../lib/avatarUtils';
+import { Avatar } from '../../room/VideoGrid/Avatar';
 import { useMeContext } from '../../../lib/meContext';
 import { MAX_NAME_LENGTH } from '../../../lib/constants';
 import { useTimedValue } from '../../../hooks/useTimedValue';
@@ -90,31 +91,26 @@ export function ProfileSection({ headerRef, displayName, onRename, myAvatar, onA
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.avatar')}</div>
-            <div className="settings-row-desc">{t('settings.avatarHint')}</div>
             {avatarFailed && <div className="settings-row-desc" role="alert" style={{ color: 'var(--color-danger)' }}>{t('settings.avatarFailed')}</div>}
           </div>
           <div className="avatar-upload-controls">
-            {myAvatar ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <img
-                  src={myAvatar}
-                  alt={t('settings.avatar')}
-                  style={{ width: 40, height: 40, borderRadius: 'var(--avatar-radius, 50%)', objectFit: 'cover', border: '1px solid var(--border-color)' }}
-                />
-                <button className="accent-reset-btn" onClick={() => changeAvatar(null)}>
-                  {t('settings.remove')}
-                </button>
-              </div>
-            ) : (
-              <label className="avatar-upload-btn">
-                {t('settings.uploadPhoto')}
-                <input
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={handleAvatarFileChange}
-                />
-              </label>
+            <input
+              id="profile-avatar-input"
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handleAvatarFileChange}
+            />
+            <label htmlFor="profile-avatar-input" className="avatar-preview-trigger" title={myAvatar ? t('settings.changePhoto') : t('settings.uploadPhoto')}>
+              <Avatar name={displayName || '?'} identity={identity ?? ''} size={44} avatarUrl={myAvatar ?? undefined} />
+            </label>
+            <label htmlFor="profile-avatar-input" className="avatar-upload-btn">
+              {myAvatar ? t('settings.changePhoto') : t('settings.uploadPhoto')}
+            </label>
+            {myAvatar && (
+              <button type="button" className="accent-reset-btn" onClick={() => changeAvatar(null)}>
+                {t('settings.remove')}
+              </button>
             )}
           </div>
         </div>

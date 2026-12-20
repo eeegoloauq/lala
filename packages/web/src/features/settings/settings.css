@@ -25,6 +25,7 @@
 }
 
 .settings-modal-box {
+  position: relative;
   display: flex;
   width: 90%;
   max-width: 800px;
@@ -40,18 +41,26 @@
 .settings-sidebar {
   width: 200px;
   background: var(--bg-secondary);
-  padding: 30px 16px;
+  padding: 24px 16px;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   border-right: 1px solid var(--border-color);
-  overflow: hidden;
+}
+
+.settings-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .settings-sidebar-nav {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  min-height: 0;
   flex: 1;
 }
 
@@ -103,11 +112,47 @@
 
 .settings-content-area {
   flex: 1;
-  padding: 30px 40px;
+  min-height: 0;
+  padding: 30px 72px 30px 40px;
   overflow-y: auto;
   position: relative;
   display: flex;
   flex-direction: column;
+}
+
+.settings-sidebar-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: 0 12px 20px 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  flex-shrink: 0;
+}
+
+.settings-close-circle {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--settings-close-radius);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.settings-close-circle:hover {
+  background: var(--bg-active);
+  color: var(--text-primary);
+  transform: scale(1.08);
 }
 
 @media (max-width: 640px) {
@@ -115,6 +160,7 @@
     width: 100%;
     height: 100%;
     max-height: none;
+    border: none;
     border-radius: 0;
     flex-direction: column;
   }
@@ -122,34 +168,49 @@
   .settings-sidebar {
     width: 100%;
     height: auto;
-    padding: 16px;
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding: 0;
+    padding-top: env(safe-area-inset-top, 0px);
     border-right: none;
     border-bottom: 1px solid var(--border-color);
+  }
+
+  .settings-sidebar-header {
+    min-height: 52px;
+    padding: 4px 8px 4px 16px;
+  }
+
+  .settings-sidebar-title {
+    padding: 0;
+    font-size: 16px;
+    line-height: 1.2;
   }
 
   .settings-sidebar-nav {
     flex-direction: row;
     overflow-x: auto;
     overflow-y: hidden;
+    padding: 0 12px 10px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
   }
 
   .settings-sidebar-nav::-webkit-scrollbar {
-    height: 0px;
+    display: none;
   }
 
   .settings-nav-group {
     display: flex;
     flex-direction: row;
     margin-bottom: 0;
-    margin-right: 8px;
+    margin-right: 4px;
+  }
+
+  .settings-nav-group:last-child {
+    margin-right: 0;
   }
 
   .settings-nav-group-label {
-    display: none;
-  }
-
-  .settings-sidebar-title {
     display: none;
   }
 
@@ -157,19 +218,24 @@
     white-space: nowrap;
     padding: 8px 12px;
     width: auto;
+    font-size: 14px;
   }
 
   .settings-content-area {
-    padding: 16px 16px 100px 16px;
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)) 16px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .settings-close-circle {
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    right: 12px;
+    position: static;
     width: 44px;
     height: 44px;
-    position: fixed;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    background: transparent;
+  }
+
+  .settings-close-circle:hover {
+    background: var(--bg-hover);
+    transform: none;
   }
 }
 
@@ -381,42 +447,7 @@
   background: white;
 }
 
-/* Close Circular Button */
-.settings-close-circle {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--settings-close-radius);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-  background: var(--bg-hover);
-  color: var(--text-secondary);
-  flex-shrink: 0;
-  z-index: 10;
-}
-
-.settings-close-circle:hover {
-  background: var(--bg-active);
-  color: var(--text-primary);
-  transform: scale(1.08);
-}
-
 /* ─── Added utility classes to remove inline styles ─── */
-.settings-sidebar-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  padding: 0 12px 20px 12px;
-  text-transform: none;
-  letter-spacing: 0;
-  flex-shrink: 0;
-}
 
 .ptt-keybind-row {
   background: var(--bg-secondary);
@@ -503,6 +534,14 @@
 .avatar-upload-controls {
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+
+.avatar-preview-trigger {
+  display: inline-flex;
+  cursor: pointer;
+  border-radius: var(--avatar-radius, 50%);
+  flex-shrink: 0;
 }
 
 .avatar-upload-btn {
