@@ -76,26 +76,26 @@
      ───────────────────────────────────────────────────────── */
 
   /* Control bar pill (floating container) */
-  --cb-pill-bg:       rgba(15, 15, 22, 0.75);
-  --cb-pill-border:   rgba(255, 255, 255, 0.07);
+  --cb-pill-bg:       rgba(14, 15, 18, 0.88);
+  --cb-pill-border:   rgba(255, 255, 255, 0.08);
   --cb-pill-radius:   48px;
-  --cb-pill-backdrop: blur(20px);
-  --cb-pill-shadow:   0 8px 32px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --cb-pill-backdrop: blur(16px);
+  --cb-pill-shadow:   0 8px 28px rgba(0, 0, 0, 0.55);
 
   /* Control bar buttons */
   --cb-btn-radius:          50%;
-  --cb-btn-bg:              var(--bg-hover);
-  --cb-btn-color:           var(--text-secondary);
+  --cb-btn-bg:              rgba(255, 255, 255, 0.06);
+  --cb-btn-color:           #d4d7dc;
   --cb-btn-shadow:          none;
-  --cb-btn-bg-hover:        var(--bg-active);
-  --cb-btn-hover-transform: scale(1.08);
-  --cb-btn-off-bg:          rgba(239, 68, 68, 0.15);
-  --cb-btn-off-color:       #ef4444;
-  --cb-btn-active-bg:       color-mix(in srgb, var(--accent) 20%, transparent);
-  --cb-btn-active-color:    var(--text-accent);
+  --cb-btn-bg-hover:        rgba(255, 255, 255, 0.12);
+  --cb-btn-hover-transform: scale(1.04);
+  --cb-btn-off-bg:          rgba(255, 255, 255, 0.14);
+  --cb-btn-off-color:       #f0b4b4;
+  --cb-btn-active-bg:       color-mix(in srgb, var(--accent) 24%, transparent);
+  --cb-btn-active-color:    #c7cdfc;
   --cb-btn-active-shadow:   none;
-  --cb-btn-leave-bg:        rgba(239, 68, 68, 0.12);
-  --cb-btn-leave-color:     #ef4444;
+  --cb-btn-leave-bg:        #da373c;
+  --cb-btn-leave-color:     #ffffff;
 
   /* Avatars / circles */
   --avatar-radius: 50%;
