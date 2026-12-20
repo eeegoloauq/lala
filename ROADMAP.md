@@ -17,5 +17,6 @@ In this order; each builds on the one before.
 - Drawing on a screen share, seen by the sharer too
 - Timed bans and handing over a room
 - An identity that isn't lost with the browser's storage: export it, or link a second device
+- Rewrite `packages/api` in Rust (`livekit/rust-sdks`) to cut API idle memory (~39 MiB → ~5–10 MiB) and ship a single binary
 
 Maintenance work is in the [design notes](docs/design.md#maintenance).
