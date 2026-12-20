@@ -25,8 +25,8 @@ const SAVED_KEY = 'lala_saved_servers';
 const LEGACY_KEY = 'lala_recent_servers';
 const MAX_SAVED = 10;
 
-// Auto-connect retry delays (initial attempt + 2 retries on transient drops).
-const AUTO_CONNECT_RETRY_DELAYS = [700, 1500];
+// Auto-connect loads the saved server immediately without a blocking pre-ping;
+// main/window.js falls back to index.html?error=... on did-fail-load or 5xx.
 
 const form = document.getElementById('connectForm');
 const input = document.getElementById('urlInput');
@@ -130,10 +130,6 @@ async function pingServer(url, useCache = false) {
         });
     pingInFlight.set(url, promise);
     return promise;
-}
-
-function sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function connectTo(url) {
@@ -353,15 +349,16 @@ function showConnectionScreen(message) {
     renderServers();
 }
 
-async function showAutoConnect(url) {
+function showAutoConnect(url) {
     autoConnecting = true;
     autoConnectCancelled = false;
     const host = (() => { try { return new URL(url).host; } catch { return url.replace(/[<>&"']/g, ''); } })();
-    const totalAttempts = AUTO_CONNECT_RETRY_DELAYS.length + 1;
 
     document.getElementById('mainContainer').style.display = 'none';
     const splash = document.getElementById('splashScreen');
     splash.style.display = 'flex';
+    renderSplashTemplate('connectingTo', { host });
+
     const cancelBtn = document.getElementById('splashCancelBtn');
     cancelBtn.textContent = t('cancel');
     cancelBtn.onclick = () => {
@@ -369,29 +366,9 @@ async function showAutoConnect(url) {
         showConnectionScreen();
     };
 
-    for (let attempt = 1; attempt <= totalAttempts; attempt++) {
-        if (attempt === 1) {
-            renderSplashTemplate('connectingTo', { host });
-        } else {
-            renderSplashTemplate('retrying', { host, attempt, total: totalAttempts });
-        }
-
-        const ping = await pingServer(url);
-        if (autoConnectCancelled) return;
-        if (ping !== null) {
-            saveServer(url);
-            connectBtn.disabled = true;
-            window.electronAPI.loadUrl(url);
-            return;
-        }
-
-        if (attempt < totalAttempts) {
-            await sleep(AUTO_CONNECT_RETRY_DELAYS[attempt - 1]);
-            if (autoConnectCancelled) return;
-        }
-    }
-
-    showConnectionScreen(t('connectionFailed'));
+    saveServer(url);
+    connectBtn.disabled = true;
+    window.electronAPI.loadUrl(url);
 }
 
 // ─── Apply translations ──────────────────────────────────────

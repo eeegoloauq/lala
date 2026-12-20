@@ -619,7 +619,6 @@
       "editLabel": "Edit label",
       "connectionFailed": "Server is unavailable",
       "connectingTo": "Connecting to {{host}}...",
-      "retrying": "Reconnecting to {{host}} ({{attempt}}/{{total}})...",
       "cancel": "Cancel"
     },
     "tray": {
