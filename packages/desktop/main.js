@@ -38,6 +38,11 @@ app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer,Pulseaud
 //    disabling it here removes the glitch at the source for the desktop client.
 app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess,ChromeWideEchoCancellation');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
+// Linux Chromium only activates the speech-dispatcher backend (for speechSynthesis TTS)
+// when explicitly enabled before app ready.
+if (process.platform === 'linux') {
+    app.commandLine.appendSwitch('enable-speech-dispatcher');
+}
 
 const { IS_MAC } = require('./main/constants');
 const { state } = require('./main/state');

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useLocalParticipant, useTracks, isTrackReference } from '@livekit/components-react';
-import { Track, AudioPresets } from 'livekit-client';
+import { useLocalParticipant, useRoomContext, useTracks, isTrackReference } from '@livekit/components-react';
+import { Track, AudioPresets, VideoPreset } from 'livekit-client';
 import type { AudioCaptureOptions, VideoEncoding, VideoResolution } from 'livekit-client';
-import { SCREEN_SHARE_FPS_STEPS, SCREEN_SHARE_BITRATE_STEPS } from '../../../lib/constants';
+import { SCREEN_SHARE_FPS_STEPS, SCREEN_SHARE_BITRATE_STEPS, SCREEN_SHARE_THUMBNAIL } from '../../../lib/constants';
 import { IS_ELECTRON as isElectron, IS_LINUX, SCREEN_AUDIO_SUPPORTED } from '../../../lib/env';
 
 /**
@@ -11,6 +11,9 @@ import { IS_ELECTRON as isElectron, IS_LINUX, SCREEN_AUDIO_SUPPORTED } from '../
  * restrictOwnAudio keeps the call's own playout out of the capture where the
  * platform supports it, so participants don't hear themselves back.
  */
+const { width, height, maxBitrate, maxFramerate } = SCREEN_SHARE_THUMBNAIL;
+const thumbnailLayer = new VideoPreset(width, height, maxBitrate, maxFramerate);
+const SIMULCAST_AUTO_REMOTE_COUNT = 9; // 10+ total participants in the room
 
 const screenShareAudioOptions: AudioCaptureOptions = {
     restrictOwnAudio: true,
@@ -57,6 +60,7 @@ export function screenShareFailure(err: unknown): ScreenShareFailure | null {
 }
 
 export function useScreenShare() {
+    const room = useRoomContext();
     const { localParticipant } = useLocalParticipant();
     const screenTracks = useTracks([Track.Source.ScreenShare]);
     const [pending, setPending] = useState(false);
@@ -74,6 +78,9 @@ export function useScreenShare() {
             // Without a sourceId (Wayland) the XDG portal picks the source itself.
             if (isElectron && sourceId) await window.electronAPI!.setScreenShareSource(sourceId);
             audio &&= SCREEN_AUDIO_SUPPORTED;
+            // Honor the simulcast setting, and enable it automatically in larger calls (10+).
+            const enableSimulcast = (room.options.publishDefaults?.simulcast ?? true)
+                || room.remoteParticipants.size >= SIMULCAST_AUTO_REMOTE_COUNT;
             await localParticipant.setScreenShareEnabled(
                 true,
                 {
@@ -85,9 +92,8 @@ export function useScreenShare() {
                 {
                     videoEncoding: quality.encoding,
                     screenShareEncoding: quality.encoding,
-                    // Single stream avoids software SimulcastEncoderAdapter overhead and
-                    // prevents viewers from dropping to a 320x180 thumbnail layer.
-                    simulcast: false,
+                    simulcast: enableSimulcast,
+                    ...(enableSimulcast && { screenShareSimulcastLayers: [thumbnailLayer] }),
                     dtx: false,
                     red: false,
                     audioPreset: AudioPresets.musicHighQualityStereo,
