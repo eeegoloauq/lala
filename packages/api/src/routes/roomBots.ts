@@ -98,7 +98,15 @@ export function createRoomBotsRouter(): Router {
     router.get('/', async (_req, res: Response) => {
         const room: RoomState = res.locals.room;
         const caller: string = res.locals.caller;
-        const added = new Set((await listAddedBots(room.id)).map((b) => b.identity));
+        const [addedList, participants] = await Promise.all([
+            listAddedBots(room.id),
+            getRoomService().listParticipants(room.id).catch((err) => {
+                if (isNotFound(err)) return [];
+                throw err;
+            }),
+        ]);
+        const added = new Set(addedList.map((b) => b.identity));
+        const present = new Set(participants.map((p) => p.identity));
         const bots: RoomBot[] = [...config().bots.values()]
             .filter((bot) => mayAddBot(caller, room, bot))
             .map((bot) => ({
@@ -109,6 +117,7 @@ export function createRoomBotsRouter(): Router {
                 listens: bot.rights.listen,
                 online: isBotOnline(bot.identity),
                 added: added.has(bot.identity),
+                present: present.has(bot.identity),
                 ...(bot.publicKey ? { publicKey: bot.publicKey } : {}),
             }));
         const response: RoomBotsResponse = { bots };

@@ -80,7 +80,7 @@ let revision = 0;
 export const presenceRevision = () => revision;
 
 /** One event for a burst of changes; clients refetch the list on it. */
-function announce(): void {
+export function announcePresence(): void {
     if (broadcastTimer) return;
     broadcastTimer = setTimeout(() => {
         broadcastTimer = undefined;
@@ -88,6 +88,8 @@ function announce(): void {
         broadcastSse('presence_updated');
     }, BROADCAST_DELAY_MS);
 }
+
+const announce = announcePresence;
 
 /** Marks the identity online for another stretch; announces it when it wasn't. */
 async function markOnline(identity: string): Promise<void> {

@@ -1,4 +1,4 @@
-import type { AvatarResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresencePerson, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse, SearchMessagesResponse } from './types';
+import type { AvatarResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse, SearchMessagesResponse } from './types';
 import { ApiError } from './types';
 import { getDeviceId } from './identity';
 import { IS_DEMO } from './env';
@@ -105,8 +105,8 @@ export function deleteAvatar(): Promise<void> {
     return request<void>('/me/avatar', { method: 'DELETE' });
 }
 
-export async function getPresence(): Promise<PresencePerson[]> {
-    return (await request<PresenceResponse>('/presence')).people;
+export async function getPresence(): Promise<PresenceResponse> {
+    return request<PresenceResponse>('/presence');
 }
 
 /** A ticket that opens the event stream as this device; EventSource can't send the device header. */

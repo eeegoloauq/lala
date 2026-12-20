@@ -60,6 +60,7 @@ server {
         proxy_set_header   Connection "";
         proxy_buffering    off;
         proxy_cache        off;
+        proxy_pass_header  X-Accel-Buffering;
         proxy_read_timeout 86400s;
         proxy_hide_header  X-Powered-By;
         chunked_transfer_encoding on;

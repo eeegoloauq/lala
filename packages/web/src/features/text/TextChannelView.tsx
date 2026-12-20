@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { postMessage, useChannels } from '../../lib/textChat';
-import { usePresence } from '../../lib/presence';
+import { useBots, usePresence } from '../../lib/presence';
 import { useMeContext } from '../../lib/meContext';
 import { ChatComposer } from '../room/ChatPanel/ChatComposer';
 import { useStagedFiles } from '../room/ChatPanel/useStagedFiles';
@@ -26,6 +26,7 @@ export function TextChannelView({ channel, compact = false }: TextChannelViewPro
     const me = useMeContext();
     const info = useChannels()?.find(c => c.id === channel);
     const presence = usePresence();
+    const configuredBots = useBots();
     const staged = useStagedFiles();
     const [sending, setSending] = useState(false);
     const [dragging, setDragging] = useState(false);
@@ -35,6 +36,11 @@ export function TextChannelView({ channel, compact = false }: TextChannelViewPro
     const mentions = useMemo<MentionCandidate[]>(
         () => [...(presence?.values() ?? [])].map(p => ({ identity: p.identity, name: p.name, status: p.status })),
         [presence],
+    );
+
+    const chatBots = useMemo(
+        () => (configuredBots ? [...configuredBots.values()].filter(b => b.chats.includes(channel)) : []),
+        [configuredBots, channel],
     );
 
     const send = async (text: string, files: StagedFile[]) => {
@@ -88,7 +94,8 @@ export function TextChannelView({ channel, compact = false }: TextChannelViewPro
                     staged={canPost ? staged : undefined}
                     allowSpoiler
                     mentions={mentions}
-                    botCommands={false}
+                    botCommands={chatBots.length > 0}
+                    commandBots={chatBots}
                     placeholder={t('chat.placeholderChannel', { name: info.name })}
                     notAllowedText={t('chat.adminsOnly')}
                     focusOnType={!compact}

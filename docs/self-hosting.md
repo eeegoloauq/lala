@@ -38,7 +38,20 @@ rtc.example.com {
 }
 ```
 
-With nginx, raise `client_max_body_size` so files can be sent in text chats.
+With nginx, raise `client_max_body_size` so files can be sent in text chats, and disable buffering
+on the SSE endpoints (`/api/events` and `/api/bot/events`) so events reach clients right away
+instead of stalling behind the proxy:
+
+```nginx
+location ~ ^/api/(bot/)?events$ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 86400s;
+}
+```
 
 ## Server config
 

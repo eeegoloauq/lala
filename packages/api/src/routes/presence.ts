@@ -1,11 +1,13 @@
 import express, { Router, type Request, type Response } from 'express';
-import type { ActivityImageResponse, PresenceChoice, PresenceResponse, PresenceTicketResponse, PresenceUpdateResponse } from '@lala/shared';
+import type { ActivityImageResponse, PresenceBot, PresenceChoice, PresenceResponse, PresenceTicketResponse, PresenceUpdateResponse } from '@lala/shared';
 import { callerIdentity } from '../lib/identity';
 import { isBotIdentity } from '../lib/bots';
+import { isBotOnline } from '../lib/botEvents';
+import { getProfile } from '../lib/botProfile';
 import { mayEnter } from '../lib/rights';
 import { isShutOut, serverBannedIdentities } from '../lib/bans';
 import { config } from '../lib/config';
-import { avatarVersions } from '../lib/avatars';
+import { avatarVersions, botAvatarVersion } from '../lib/avatars';
 import { sanitizeDisplayText } from '../lib/sanitize';
 import { PRESENCE_CHOICES, beat, buildPresenceList, issueTicket, loadPresence, presenceRevision } from '../lib/presence';
 import { parseProfile } from '../lib/profile';
@@ -22,9 +24,24 @@ let cached: { at: number; revision: number; data: Promise<Awaited<ReturnType<typ
 
 async function loadListData() {
     const users = config().users;
-    const [{ online, states }, banned] = await Promise.all([loadPresence(users.keys()), serverBannedIdentities()]);
+    const configuredBots = [...config().bots.values()];
+    const [{ online, states }, banned, botProfiles] = await Promise.all([
+        loadPresence(users.keys()),
+        serverBannedIdentities(),
+        Promise.all(configuredBots.map((bot) => getProfile(bot.identity))),
+    ]);
     const avatars = await avatarVersions([...new Set([...online, ...users.keys()])]);
-    return { users, online, states, banned, avatars };
+    const bots: PresenceBot[] = configuredBots.map((bot, i) => ({
+        identity: bot.identity,
+        name: bot.name,
+        avatar: botAvatarVersion(bot.identity),
+        online: isBotOnline(bot.identity),
+        status: botProfiles[i].status,
+        commands: botProfiles[i].commands,
+        rights: bot.rights,
+        chats: [...bot.chats],
+    }));
+    return { users, online, states, banned, avatars, bots };
 }
 
 function listData() {
@@ -70,9 +87,12 @@ export function createPresenceRouter(): Router {
     router.get('/', async (req, res) => {
         const identity = await allowedCaller(req, res);
         if (!identity) return;
-        const { users, online, states, banned, avatars } = await listData();
+        const { users, online, states, banned, avatars, bots } = await listData();
         const people = buildPresenceList({ online, states, users, banned, caller: identity });
-        const response: PresenceResponse = { people: people.map(p => ({ ...p, avatar: avatars.get(p.identity) })) };
+        const response: PresenceResponse = {
+            people: people.map(p => ({ ...p, avatar: avatars.get(p.identity) })),
+            bots,
+        };
         res.json(response);
     });
 

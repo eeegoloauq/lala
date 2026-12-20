@@ -5,6 +5,7 @@ import { addBotStream, removeBotStream, writeEvent } from '../lib/botEvents';
 import { getBotInvitation, roomsAddedTo } from '../lib/botInvites';
 import { getProfile, parseProfileUpdate, publishProfile, updateProfile } from '../lib/botProfile';
 import { config, type BotConfig } from '../lib/config';
+import { announcePresence } from '../lib/presence';
 
 /** /api/bot: a bot reads its own account and sets its status line and commands. */
 export function createBotRouter(): Router {
@@ -44,6 +45,7 @@ export function createBotRouter(): Router {
         const profile = await updateProfile(bot.identity, update);
         const added = await roomsAddedTo(bot.identity);
         await publishProfile(bot, profile, new Set([...bot.rooms, ...added.map((r) => r.id)]));
+        announcePresence();
         res.json(profile);
     });
 

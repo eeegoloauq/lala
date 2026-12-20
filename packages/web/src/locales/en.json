@@ -590,6 +590,8 @@
     "none": "No bots for this room",
     "offline": "offline",
     "added": "Already added",
+    "invited": "retry",
+    "invitedHint": "Invited, not in call yet — click to send the invite again",
     "noKey": "no key",
     "passwordRoom": "Bots need a publicKey in config for password rooms",
     "confirmTitle": "Add {{name}}?",

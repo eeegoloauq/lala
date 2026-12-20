@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { PresenceChoice, PresencePerson, PresenceStatus } from './types';
+import type { PresenceBot, PresenceChoice, PresencePerson, PresenceResponse, PresenceStatus } from './types';
 import { createStore } from './store';
 
 /**
@@ -7,11 +7,14 @@ import { createStore } from './store';
  * Null while the server has not answered, or when it has no presence (an older API).
  */
 const peopleStore = createStore<Map<string, PresencePerson> | null>(null);
+/** Configured bots returned by GET /api/presence. */
+const botsStore = createStore<Map<string, PresenceBot> | null>(null);
 /** This device's own status as everyone else sees it, so its rows don't wait for the server. */
 const myStatusStore = createStore<PresenceStatus>('online');
 
-export function setPresence(people: PresencePerson[] | null): void {
-    peopleStore.set(people && new Map(people.map(p => [p.identity, p])));
+export function setPresence(data: PresenceResponse | null): void {
+    peopleStore.set(data && new Map(data.people.map(p => [p.identity, p])));
+    botsStore.set(data?.bots ? new Map(data.bots.map(b => [b.identity, b])) : null);
 }
 /** Bumped on each `presence_updated` server event; the sync hook refetches on it. */
 const changesStore = createStore(0);
@@ -21,6 +24,9 @@ export const usePresenceChanges = () => useSyncExternalStore(changesStore.subscr
 export const setMyStatus = (status: PresenceStatus) => myStatusStore.set(status);
 
 export const usePresence = () => useSyncExternalStore(peopleStore.subscribe, peopleStore.get);
+export const useBots = () => useSyncExternalStore(botsStore.subscribe, botsStore.get);
+export const useBotInfo = (identity: string): PresenceBot | undefined =>
+    useSyncExternalStore(botsStore.subscribe, () => botsStore.get()?.get(identity));
 export const useMyStatus = () => useSyncExternalStore(myStatusStore.subscribe, myStatusStore.get);
 
 /** What others see of a chosen status: invisible is offline, and online goes idle without input. */

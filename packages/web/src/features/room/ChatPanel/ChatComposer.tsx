@@ -11,6 +11,7 @@ import {
     type MentionCandidate, type StagedFile,
 } from './composerTools';
 import type { StagedFilesController } from './useStagedFiles';
+import type { BotCommand } from '../../../lib/types';
 
 const EmojiPicker = lazy(() => import('./EmojiPicker').then(m => ({ default: m.EmojiPicker })));
 
@@ -35,6 +36,8 @@ interface ChatComposerProps {
     mentions?: MentionCandidate[];
     /** The call's chat: bots' `!` commands and drafts from a bot's profile. */
     botCommands?: boolean;
+    /** Explicit command sources (e.g. persistent text chat bots); defaults to bots in the active call. */
+    commandBots?: Array<{ name: string; commands: BotCommand[] }>;
     placeholder?: string;
     /** Shown instead of the usual "chat is off" line when writing isn't allowed. */
     notAllowedText?: string;
@@ -58,7 +61,7 @@ function keyBelongsElsewhere(e: KeyboardEvent): boolean {
     return document.querySelector(OVERLAY) !== null;
 }
 
-export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = false, mentions, botCommands = true, placeholder, notAllowedText, replyingTo, focusOnType = false }: ChatComposerProps) {
+export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = false, mentions, botCommands = true, commandBots, placeholder, notAllowedText, replyingTo, focusOnType = false }: ChatComposerProps) {
     const { t } = useTranslation();
     const [text, setText] = useState('');
     const [showEmoji, setShowEmoji] = useState(false);
@@ -107,7 +110,7 @@ export function ChatComposer({ send, isSending, mayChat, staged, allowSpoiler = 
     const bots = useBotsInRoom();
     const [activeSuggestion, setActiveSuggestion] = useState(0);
     const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
-    const commands = suggestionsDismissed || !botCommands ? [] : matchCommands(text, bots.values());
+    const commands = suggestionsDismissed || !botCommands ? [] : matchCommands(text, commandBots ?? bots.values());
     const mention = mentions && !suggestionsDismissed ? mentionQuery(text, caret) : null;
     const people = mention ? matchMentions(mention.query, mentions!) : [];
     const listLength = commands.length || people.length;

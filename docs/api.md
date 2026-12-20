@@ -144,7 +144,7 @@ Who has the app open, for the people list.
 | `POST /api/presence/ticket` | | `{ ticket }`, valid for 5 minutes |
 | `GET /api/events?ticket=…` | | The event stream as the caller: online while it is open; `401 invalid_ticket` for a bad or expired ticket |
 | `PUT /api/presence` | `PresenceUpdate` | `204`; the caller's status (`online`, `idle`, `dnd`, `invisible`), whether they are idle, and their name |
-| `GET /api/presence` | | `{ people: PresencePerson[] }` |
+| `GET /api/presence` | | `{ people: PresencePerson[], bots?: PresenceBot[] }` |
 
 `EventSource` can't send the device header, so the client trades it for a ticket, which names
 only the public identity. Send `PUT /api/presence` when the status changes and every 30 seconds:

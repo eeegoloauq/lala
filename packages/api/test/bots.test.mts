@@ -53,6 +53,7 @@ before(async () => setConfig(parseConfig(await raw(), files)));
 describe('bot config', () => {
     test('reads bots with identities, rooms, rights and avatar', async () => {
         const config = parseConfig(await raw(), files);
+        assert.deepEqual([...config.bots.keys()], ['bot-radio', 'bot-minutes']);
         const radio = config.bots.get('bot-radio')!;
         assert.equal(radio.name, 'Radio');
         assert.deepEqual(radio.rights, { speak: true, chat: true, listen: false });

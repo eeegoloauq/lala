@@ -4,7 +4,7 @@ import type { PresenceActivity, PresenceStatus, RoomInfo } from '../../lib/types
 import { avatarColorForIdentity } from '../../lib/avatarUtils';
 import { isBotIdentity } from '../../lib/bots';
 import { openProfile } from '../../lib/profileCard';
-import { useMyStatus, usePresence } from '../../lib/presence';
+import { useBots, useMyStatus, usePresence } from '../../lib/presence';
 import { useAvatarForIdentity } from '../../lib/roomStatusStore';
 import { useMeContext } from '../../lib/meContext';
 import { BotBadge } from '../../ui/BotBadge';
@@ -40,6 +40,7 @@ export const PeoplePanel = memo(function PeoplePanel({ rooms, displayName, onClo
     const { t } = useTranslation();
     const me = useMeContext();
     const presence = usePresence();
+    const bots = useBots();
     const myStatus = useMyStatus();
     const myIdentity = me?.identity;
 
@@ -50,7 +51,8 @@ export const PeoplePanel = memo(function PeoplePanel({ rooms, displayName, onClo
         const add = (identity: string, name: string, inCall: boolean) => {
             if (people.has(identity)) return;
             const listed = presence?.get(identity);
-            const status = identity === myIdentity ? myStatus : isBotIdentity(identity) ? undefined : listed?.status ?? 'online';
+            const isBot = isBotIdentity(identity);
+            const status = identity === myIdentity ? myStatus : isBot ? 'online' : listed?.status ?? 'online';
             // Someone in a call is around even when their status says otherwise (invisible).
             const shown = inCall && status === 'offline' ? undefined : status;
             people.set(identity, {
@@ -64,11 +66,19 @@ export const PeoplePanel = memo(function PeoplePanel({ rooms, displayName, onClo
         };
         for (const room of rooms) for (const p of room.participants) add(p.identity, p.name, true);
         for (const p of presence?.values() ?? []) add(p.identity, p.name, false);
+        for (const bot of bots?.values() ?? []) {
+            if (people.has(bot.identity)) continue;
+            people.set(bot.identity, {
+                identity: bot.identity,
+                name: bot.name,
+                status: bot.online ? 'online' : 'offline',
+            });
+        }
         const online: Person[] = [];
         const offline: Person[] = [];
         for (const p of people.values()) (p.status === 'offline' ? offline : online).push(p);
         return { online: online.sort(byName), offline: offline.sort(byName) };
-    }, [rooms, presence, myIdentity, myStatus, displayName]);
+    }, [rooms, presence, bots, myIdentity, myStatus, displayName]);
 
     return (
         <aside className={`people-panel${onClose ? ' people-overlay' : ''}`} aria-label={t('people.title')}>
@@ -108,7 +118,7 @@ const PersonRow = memo(function PersonRow({ person }: { person: Person }) {
     };
     return (
         <button className={`person-row people-row${offline ? ' people-row-offline' : ''}`} onClick={open} data-person={person.identity}>
-            <WithStatus status={isBot ? undefined : person.status}>
+            <WithStatus status={person.status}>
                 <span className="person-avatar" style={{ background: avatar ? 'transparent' : avatarColorForIdentity(person.identity) }}>
                     {avatar
                         ? <img src={avatar} alt="" draggable={false} />

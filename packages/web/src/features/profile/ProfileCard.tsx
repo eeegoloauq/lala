@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDismiss } from '../../hooks/useDismiss';
 import { avatarColorForIdentity } from '../../lib/avatarUtils';
@@ -8,7 +8,7 @@ import { openProfile, useOpenProfile } from '../../lib/profileCard';
 import { requestChatDraft, useAvatarForIdentity, useBotDetails } from '../../lib/roomStatusStore';
 import { BotBadge, ListensMark } from '../../ui/BotBadge';
 import { StatusDot } from '../../ui/StatusDot';
-import { useMyStatus, usePresence } from '../../lib/presence';
+import { useBotInfo, useMyStatus, usePresence } from '../../lib/presence';
 import { Avatar } from '../room/VideoGrid/Avatar';
 import { CheckIcon, CrossIcon, EarIcon, EditIcon, OutIcon } from '../room/icons/Icons';
 import { useImagePalette } from '../../lib/imagePalette';
@@ -39,13 +39,23 @@ function ProfileCard({ identity, name, x, y, room, roomAdmin, onEditProfile }: P
     const ref = useRef<HTMLDivElement>(null);
     const me = useMeContext();
     const liveAvatar = useAvatarForIdentity(identity);
-    const bot = useBotDetails(identity);
+    const liveBot = useBotDetails(identity);
+    const configuredBot = useBotInfo(identity);
     const isBot = isBotIdentity(identity);
+    const bot = useMemo(() => liveBot ?? (isBot && configuredBot ? {
+        name: configuredBot.name,
+        status: configuredBot.status,
+        commands: configuredBot.commands,
+        speaks: configuredBot.rights.speak,
+        chats: configuredBot.rights.chat,
+        listens: configuredBot.rights.listen,
+    } : undefined), [liveBot, isBot, configuredBot]);
     const isSelf = me?.identity === identity;
     const presence = usePresence();
     const myStatus = useMyStatus();
-    // People only; a bot shows its own status line instead.
-    const status = isBot || !presence ? undefined : isSelf ? myStatus : presence.get(identity)?.status ?? (room ? 'online' : undefined);
+    const status = isBot
+        ? (room ? 'online' : configuredBot ? (configuredBot.online ? 'online' : 'offline') : undefined)
+        : !presence ? undefined : isSelf ? myStatus : presence.get(identity)?.status ?? (room ? 'online' : undefined);
     const color = avatarColorForIdentity(identity);
     // A picture colors the banner with its own palette; without one it keeps the identity's color.
     const palette = useImagePalette(liveAvatar);

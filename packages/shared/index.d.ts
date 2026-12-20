@@ -49,6 +49,7 @@ export interface RoomBot {
     listens: boolean;     // it would hear and see everyone in the call
     online: boolean;      // the bot is connected to the server and can be added now
     added: boolean;       // someone already added it to this room
+    present?: boolean;    // currently present in the LiveKit call
     publicKey?: string;   // base64 X25519 public key; required to add this bot to password rooms
 }
 
@@ -185,8 +186,22 @@ export type PresenceActivity =
         positionAt: number;
         paused?: boolean;
     };
+/** A bot configured on the server, returned in GET /api/presence. */
+export interface PresenceBot {
+    identity: string;   // `bot-<key>`
+    name: string;
+    avatar?: string;    // avatar version
+    online: boolean;    // holds an active /api/bot/events stream
+    status: string;
+    commands: BotCommand[];
+    rights: { speak: boolean; chat: boolean; listen: boolean };
+    chats: string[];    // configured text chat IDs where this bot is active
+}
 /** Response from GET /api/presence */
-export interface PresenceResponse { people: PresencePerson[]; }
+export interface PresenceResponse {
+    people: PresencePerson[];
+    bots?: PresenceBot[];
+}
 /** Response from POST /api/presence/ticket: opens GET /api/events?ticket=… as the caller, for about 5 minutes. */
 export interface PresenceTicketResponse { ticket: string; }
 /**

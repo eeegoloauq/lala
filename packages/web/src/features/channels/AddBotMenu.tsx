@@ -84,17 +84,21 @@ export function AddBotMenu({ roomId, locked, x, y, onClose }: AddBotMenuProps) {
             {bots?.length === 0 && <div className="ctx-menu-local-note">{t('addBot.none')}</div>}
             {bots?.map(bot => {
                 const missingKey = locked && !bot.publicKey;
-                const disabled = missingKey || bot.added || !bot.online || busy;
+                const inCall = bot.present ?? bot.added;
+                const invited = bot.added && !inCall;
+                const disabled = missingKey || inCall || !bot.online || busy;
                 return (
                     <button key={bot.key} className="ctx-menu-item add-bot-item" disabled={disabled} onClick={() => choose(bot)}>
                         <Avatar name={bot.name} identity={bot.identity} size={24} avatarUrl={avatarUrl(bot.identity, bot.avatar)} />
                         <span className="add-bot-name">{bot.name}</span>
                         {bot.listens && <ListensMark size={12} />}
-                        {bot.added
+                        {inCall
                             ? <span className="add-bot-state" title={t('addBot.added')}><CheckIcon size={14} strokeWidth={2.2} /></span>
                             : missingKey
                                 ? <span className="add-bot-state" title={t('addBot.passwordRoom')}><LockIcon size={12} strokeWidth={2.2} />{t('addBot.noKey')}</span>
-                                : !bot.online && <span className="add-bot-state">{t('addBot.offline')}</span>}
+                                : !bot.online
+                                    ? <span className="add-bot-state">{t('addBot.offline')}</span>
+                                    : invited && <span className="add-bot-state" title={t('addBot.invitedHint')}>{t('addBot.invited')}</span>}
                     </button>
                 );
             })}

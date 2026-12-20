@@ -32,6 +32,7 @@ export type {
     PresenceChoice,
     PresenceStatus,
     PresencePerson,
+    PresenceBot,
     PresenceProfile,
     PresenceActivity,
     PresenceProfileUpdate,

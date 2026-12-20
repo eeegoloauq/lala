@@ -1,5 +1,6 @@
 import type { Response } from 'express';
 import type { BotRemovedEvent } from '@lala/shared';
+import { announcePresence } from './presence';
 
 /**
  * The event streams bots hold open (`GET /api/bot/events`), by identity. A bot dials out
@@ -13,10 +14,12 @@ const streams = new Map<string, Set<Response>>();
 export const MAX_STREAMS_PER_BOT = 3;
 
 export function addBotStream(identity: string, res: Response): boolean {
-    const set = streams.get(identity) ?? new Set();
+    const existing = streams.get(identity);
+    const set = existing ?? new Set();
     if (set.size >= MAX_STREAMS_PER_BOT) return false;
     set.add(res);
     streams.set(identity, set);
+    if (!existing) announcePresence();
     return true;
 }
 
@@ -24,7 +27,10 @@ export function removeBotStream(identity: string, res: Response): void {
     const set = streams.get(identity);
     if (!set) return;
     set.delete(res);
-    if (set.size === 0) streams.delete(identity);
+    if (set.size === 0) {
+        streams.delete(identity);
+        announcePresence();
+    }
 }
 
 /** Whether the bot is connected and can be told to join. */
