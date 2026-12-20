@@ -43,20 +43,32 @@
 
         /* ─── Splash: icon only ─── */
         .splash {
+            position: relative;
+            width: 96px;
+            height: 96px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        .splash-icon {
-            width: 72px;
-            height: 72px;
-            animation: lala-spin 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        .splash-icon,
+        .splash-echo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            animation: lala-spin 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        .splash-echo {
+            opacity: 0.28;
+            animation-delay: -1.66s;
+            filter: blur(1px);
         }
 
         @keyframes lala-spin {
             0% { transform: rotate(0deg) scale(1); }
-            50% { transform: rotate(180deg) scale(0.94); }
+            50% { transform: rotate(180deg) scale(0.92); }
             100% { transform: rotate(360deg) scale(1); }
         }
 
@@ -307,7 +319,8 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .splash-icon, .brand-icon--loading { animation: none; }
+            .splash-icon, .splash-echo, .brand-icon--loading { animation: none; }
+            .splash-echo { display: none; }
         }
     </style>
 </head>
@@ -342,6 +355,7 @@
     </div>
 
     <div class="splash" id="splashScreen" style="display:none" aria-label="Loading">
+        <img class="splash-echo" src="build/icons/64x64.png" alt="" aria-hidden="true" />
         <img class="splash-icon" src="build/icons/64x64.png" alt="Lala" />
     </div>
 
