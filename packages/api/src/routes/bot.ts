@@ -26,6 +26,7 @@ export function createBotRouter(): Router {
             identity: bot.identity,
             name: bot.name,
             rooms: config().rooms.filter((r) => bot.rooms.has(r.id)).map((r) => ({ id: r.id, name: r.name })),
+            chats: config().chats.filter((c) => bot.chats.has(c.id)).map((c) => ({ id: c.id, name: c.name })),
             rights: bot.rights,
             ...await getProfile(bot.identity),
         };

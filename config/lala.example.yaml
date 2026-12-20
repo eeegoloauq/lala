@@ -90,6 +90,7 @@ bots:
   #   avatar: radio.png      # optional, an image in this directory, under 24 KB
   #   secret: "scrypt$16384$8$1$…"
   #   rooms: [General]       # rooms from the list above
+  #   chats: [general]       # optional: text chat IDs the bot may read (and post in with chat)
   #   rights: [speak, chat]  # any of speak, chat, listen; listen lets it hear and see the call
   #   invite: members        # optional: who may add it to any room without a password
   #                          # (everyone, members, admins); then rooms may be left out

@@ -42,9 +42,9 @@ server password; a wrong one answers `401 invalid_bot_credential`, and after 10 
 
 | Request | Body | Result |
 |---|---|---|
-| `GET /api/bot` | | `BotInfo`: identity, name, rooms, rights, status and commands |
+| `GET /api/bot` | | `BotInfo`: identity, name, rooms, chats, rights, status and commands |
 | `POST /api/bot/profile` | `BotProfile`, fields optional | The stored `BotProfile` |
-| `GET /api/bot/events` | | Server-sent events: `invited` (`BotInvitedEvent`) and `removed` (`BotRemovedEvent`) |
+| `GET /api/bot/events` | | Server-sent events: `invited` (`BotInvitedEvent`), `removed` (`BotRemovedEvent`), and `chat_message` (`ChatMessageEvent`) for configured `chats:` |
 | `DELETE /api/rooms/:id/bots/me` | | Leaves a room it was added to, for good |
 
 A bot joins with `POST /api/token` like anyone else, into the rooms its entry lists and the

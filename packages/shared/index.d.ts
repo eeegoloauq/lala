@@ -56,7 +56,9 @@ export interface RoomBotsResponse { bots: RoomBot[]; }
 
 /**
  * Events on GET /api/bot/events (server-sent events, with a bot credential). On connect the
- * stream sends `invited` for every room the bot is already added to.
+ * stream sends `invited` for every room the bot is already added to. Bots configured with
+ * `chats:` also receive `chat_message` (`ChatMessageEvent`) for messages from others in
+ * those text chats.
  */
 export interface BotInvitedEvent {
     room: { id: string; name: string };
@@ -263,6 +265,7 @@ export interface BotInfo extends BotProfile {
     identity: string;   // `bot-<key>`
     name: string;
     rooms: Array<{ id: string; name: string }>;
+    chats: Array<{ id: string; name: string }>;
     rights: { speak: boolean; chat: boolean; listen: boolean };
 }
 

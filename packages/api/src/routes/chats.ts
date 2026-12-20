@@ -2,7 +2,8 @@ import { Router, type Request, type Response } from 'express';
 import type { ChannelsResponse, ChatAttachment, ChatEvent, MessagesResponse, PinsResponse, TextChannel, UploadResponse } from '@lala/shared';
 import { config, type ConfigChat } from '../lib/config';
 import { callerIdentity } from '../lib/identity';
-import { isBotIdentity } from '../lib/bots';
+import { botCaller, isBotIdentity } from '../lib/bots';
+import { sendBotEvent } from '../lib/botEvents';
 import { isServerAdmin, mayEnter, mayPost } from '../lib/rights';
 import { isShutOut, shutOutAmong } from '../lib/bans';
 import { nameOf } from '../lib/presence';
@@ -24,6 +25,15 @@ function announce(event: ChatEvent): void {
         const ids = candidates.map((p) => p.identity);
         return config().rules?.required ? acceptedAmong(ids) : new Set(ids);
     }).catch((err) => console.error('[chats] sending an event failed:', err));
+
+    // Bots configured for this chat receive new messages from others on GET /api/bot/events.
+    if (event.type === 'chat_message') {
+        for (const bot of config().bots.values()) {
+            if (bot.chats.has(event.message.channel) && bot.identity !== event.message.identity) {
+                sendBotEvent(bot.identity, 'chat_message', event);
+            }
+        }
+    }
 }
 
 /** The caller, when they are a person allowed on the server; answers the request otherwise. */
@@ -68,6 +78,17 @@ export function createChatsRouter(): Router {
     const router = Router();
 
     router.get('/chats', async (req, res) => {
+        const bot = botCaller(req);
+        if (bot) {
+            const chats = config().chats.filter((c) => bot.chats.has(c.id));
+            const last = await lastMessageIds(chats.map((c) => c.id));
+            const channels: TextChannel[] = chats.map((c) => ({
+                id: c.id, name: c.name, topic: c.topic, canPost: bot.rights.chat, lastMessageId: last.get(c.id),
+            }));
+            const response: ChannelsResponse = { channels, mentions: [] };
+            res.json(response);
+            return;
+        }
         const identity = await reader(req, res);
         if (!identity) return;
         const rules = await rulesFor(identity);
@@ -128,10 +149,15 @@ export function createChatsRouter(): Router {
     router.use('/chats', requireRules);
 
     router.get('/chats/:chat/messages', async (req, res) => {
-        const identity = await reader(req, res);
+        const bot = botCaller(req);
+        const identity = bot ? bot.identity : await reader(req, res);
         if (!identity) return;
         const chat = chatOf(req, res);
         if (!chat) return;
+        if (bot && !bot.chats.has(chat.id)) {
+            res.status(403).json({ error: 'forbidden' });
+            return;
+        }
         const before = typeof req.query.before === 'string' ? req.query.before : undefined;
         if (before !== undefined && !MESSAGE_ID.test(before)) {
             res.status(400).json({ error: 'invalid_input' });
@@ -143,11 +169,12 @@ export function createChatsRouter(): Router {
     });
 
     router.post('/chats/:chat/messages', async (req, res) => {
-        const identity = await reader(req, res);
+        const bot = botCaller(req);
+        const identity = bot ? bot.identity : await reader(req, res);
         if (!identity) return;
         const chat = chatOf(req, res);
         if (!chat) return;
-        if (!mayPost(identity, chat)) {
+        if (bot ? (!bot.chats.has(chat.id) || !bot.rights.chat) : !mayPost(identity, chat)) {
             res.status(403).json({ error: 'forbidden' });
             return;
         }
@@ -191,7 +218,7 @@ export function createChatsRouter(): Router {
         }
 
         const stored: StoredMessage = {
-            identity, name: await nameOf(identity), text, attachments: attachments.length ? attachments : undefined, reply,
+            identity, name: bot ? bot.name : await nameOf(identity), text, attachments: attachments.length ? attachments : undefined, reply,
         };
         const id = await addMessage(chat.id, stored);
         await attachFiles(attachments.map((a) => a.id), id);

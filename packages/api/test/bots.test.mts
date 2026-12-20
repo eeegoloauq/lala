@@ -301,6 +301,30 @@ describe('adding bots to rooms', () => {
         // A bot without invite isn't let in by a stale invitation.
         assert.equal(rights.can('bot-radio', mine, 'join', true), false);
     });
+
+    test('text chat config for bots validates chat IDs and allows chat-only bots', async () => {
+        const secret = await hashSecret(generateSecret());
+        const cfg = parseConfig({
+            chats: [{ name: 'general' }, { name: 'announcements', post: 'admins' }],
+            bots: {
+                helper: { name: 'Helper', secret, chats: ['general'], rights: ['chat'] },
+            },
+        });
+        const helper = cfg.bots.get('bot-helper')!;
+        assert.deepEqual([...helper.chats], ['general']);
+        assert.equal(helper.rooms.size, 0);
+        assert.equal(helper.rights.chat, true);
+
+        assert.throws(() => parseConfig({
+            chats: [{ name: 'general' }],
+            bots: { helper: { secret, chats: ['missing'] } },
+        }), /not a chat listed under chats/);
+
+        assert.throws(() => parseConfig({
+            chats: [{ name: 'general' }],
+            bots: { helper: { secret, chats: 'general' } },
+        }), /expected a list of chat IDs/);
+    });
 });
 
 describe('bot profile', () => {

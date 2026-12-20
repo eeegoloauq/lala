@@ -39,6 +39,8 @@ export interface BotConfig {
     secret: SecretHash;
     /** IDs of the configured rooms the bot may join. */
     rooms: Set<string>;
+    /** IDs of the configured text chats the bot may read (and post in with the `chat` right). */
+    chats: Set<string>;
     rights: Record<BotRight, boolean>;
     /** Who may add the bot to any room without a password; unset, only its own rooms. */
     invite?: Level;
@@ -217,6 +219,27 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
         rooms.push({ id, name, rights: rightsOf(room, path, defaults), maxParticipants: max as number, password: room.password as string | undefined });
     }
 
+    if (top.chats != null && !Array.isArray(top.chats)) fail('chats', 'expected a list');
+    const chats: ConfigChat[] = [];
+    for (const [i, value] of ((top.chats ?? []) as unknown[]).entries()) {
+        const path = `chats[${i}]`;
+        const chat = object(value, path);
+        known(chat, path, ['id', 'name', 'topic', 'post']);
+        const name = typeof chat.name === 'string' ? chat.name.trim() : '';
+        if (!name || name.length > 50) fail(`${path}.name`, 'expected a name of 1 to 50 characters');
+        const id = chat.id === undefined ? chatIdFromName(name) : chat.id;
+        if (typeof id !== 'string' || !CHAT_ID.test(id)) {
+            fail(`${path}.id`, chat.id === undefined
+                ? 'the name has no letters or digits to make an ID from; add id: (lowercase letters, digits and dashes)'
+                : 'expected lowercase letters, digits and dashes, at most 32 characters');
+        }
+        if (chats.some((c) => c.id === id)) fail(`${path}.id`, `"${String(id)}" is used twice; give one of them its own id:`);
+        if (chat.topic !== undefined && (typeof chat.topic !== 'string' || chat.topic.trim().length > 200)) fail(`${path}.topic`, 'expected text of at most 200 characters');
+        const topic = typeof chat.topic === 'string' && chat.topic.trim() ? chat.topic.trim() : undefined;
+        const post = chat.post === undefined ? 'everyone' : oneOf(chat.post, `${path}.post`, LEVELS);
+        chats.push({ id: id as string, name, topic, post });
+    }
+
     const bots = new Map<string, BotConfig>();
     for (const [key, value] of Object.entries(object(top.bots ?? {}, 'bots'))) {
         const path = `bots.${key}`;
@@ -224,7 +247,7 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
         // DELETE /api/rooms/:id/bots/me is a bot leaving a room.
         if (key === 'me') fail(path, '"me" is reserved; pick another name');
         const bot = object(value, path);
-        known(bot, path, ['name', 'avatar', 'secret', 'rooms', 'rights', 'invite', 'publicKey']);
+        known(bot, path, ['name', 'avatar', 'secret', 'rooms', 'chats', 'rights', 'invite', 'publicKey']);
 
         const name = bot.name === undefined ? key : typeof bot.name === 'string' ? bot.name.trim() : '';
         if (!name || name.length > 50) fail(`${path}.name`, 'expected a name of 1 to 50 characters');
@@ -252,10 +275,18 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
         }
 
         const invite = bot.invite === undefined ? undefined : oneOf(bot.invite, `${path}.invite`, LEVELS);
-        // A bot people can add needs no rooms of its own.
-        const roomList = bot.rooms ?? (invite ? [] : undefined);
-        if (!Array.isArray(roomList) || (roomList.length === 0 && !invite)) {
-            fail(`${path}.rooms`, 'expected a list of room names from rooms, or invite to let people add it');
+        if (bot.chats !== undefined && !Array.isArray(bot.chats)) fail(`${path}.chats`, 'expected a list of chat IDs from chats');
+        const chatIds = new Set<string>();
+        for (const chatId of (bot.chats ?? []) as unknown[]) {
+            const found = typeof chatId === 'string' ? chats.find((c) => c.id === chatId) : undefined;
+            if (!found) fail(`${path}.chats`, `"${String(chatId)}" is not a chat listed under chats`);
+            chatIds.add(found!.id);
+        }
+
+        // A bot people can add, or one that only lives in text chats, needs no rooms of its own.
+        const roomList = bot.rooms ?? (invite || chatIds.size > 0 ? [] : undefined);
+        if (!Array.isArray(roomList) || (roomList.length === 0 && !invite && chatIds.size === 0)) {
+            fail(`${path}.rooms`, 'expected a list of room names from rooms, chats, or invite to let people add it');
         }
         const roomIds = new Set<string>();
         for (const roomName of roomList as unknown[]) {
@@ -276,28 +307,7 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
         }
 
         const identity = BOT_PREFIX + key;
-        bots.set(identity, { key, identity, name, avatar, secret, rooms: roomIds, rights, invite, publicKey });
-    }
-
-    if (top.chats != null && !Array.isArray(top.chats)) fail('chats', 'expected a list');
-    const chats: ConfigChat[] = [];
-    for (const [i, value] of ((top.chats ?? []) as unknown[]).entries()) {
-        const path = `chats[${i}]`;
-        const chat = object(value, path);
-        known(chat, path, ['id', 'name', 'topic', 'post']);
-        const name = typeof chat.name === 'string' ? chat.name.trim() : '';
-        if (!name || name.length > 50) fail(`${path}.name`, 'expected a name of 1 to 50 characters');
-        const id = chat.id === undefined ? chatIdFromName(name) : chat.id;
-        if (typeof id !== 'string' || !CHAT_ID.test(id)) {
-            fail(`${path}.id`, chat.id === undefined
-                ? 'the name has no letters or digits to make an ID from; add id: (lowercase letters, digits and dashes)'
-                : 'expected lowercase letters, digits and dashes, at most 32 characters');
-        }
-        if (chats.some((c) => c.id === id)) fail(`${path}.id`, `"${String(id)}" is used twice; give one of them its own id:`);
-        if (chat.topic !== undefined && (typeof chat.topic !== 'string' || chat.topic.trim().length > 200)) fail(`${path}.topic`, 'expected text of at most 200 characters');
-        const topic = typeof chat.topic === 'string' && chat.topic.trim() ? chat.topic.trim() : undefined;
-        const post = chat.post === undefined ? 'everyone' : oneOf(chat.post, `${path}.post`, LEVELS);
-        chats.push({ id: id as string, name, topic, post });
+        bots.set(identity, { key, identity, name, avatar, secret, rooms: roomIds, chats: chatIds, rights, invite, publicKey });
     }
 
     let rules: ConfigRules | undefined;
