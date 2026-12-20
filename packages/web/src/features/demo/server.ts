@@ -285,6 +285,7 @@ function describe(r: DemoRoom): RoomInfo {
         participants: r.people.map(({ identity, name }) => ({ identity, name })),
         adminIdentity: r.creator,
         permanent: r.permanent,
+        stage: false,
         canModerate: true,
         canJoin: true,
         screenSharingParticipants: [...r.sharing],

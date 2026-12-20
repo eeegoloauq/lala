@@ -486,7 +486,31 @@
     "forbidden": "You can't do that here",
     "server_unavailable": "Can't reach the server",
     "bot_offline": "The bot isn't connected right now",
-    "password_room": "Bots can't join password rooms yet"
+    "password_room": "Bots can't join password rooms yet",
+    "name_taken": "A room with this name already exists",
+    "room_not_empty": "Password can only be changed when the room is empty"
+  },
+  "editRoom": {
+    "menuItem": "Edit Room",
+    "title": "Edit Room",
+    "passwordKeep": "leave blank to keep",
+    "passwordOccupied": "Password can only be changed when no one is in the room",
+    "passwordNewPlaceholder": "Enter new password...",
+    "removePassword": "Remove password",
+    "save": "Save",
+    "saving": "Saving..."
+  },
+  "streamerMode": {
+    "title": "Streamer Mode",
+    "enable": "Enable Streamer Mode",
+    "enableHint": "Hides invite links, your ID, server address and saved passwords",
+    "muteSounds": "Silence notification sounds",
+    "muteSoundsHint": "Mutes join, leave, screen share and chat sounds while active",
+    "hideNotifications": "Hide desktop notifications",
+    "hideNotificationsHint": "Suppresses system notification popups while active",
+    "hidden": "Hidden while Streamer Mode is on",
+    "enableTooltip": "Enable Streamer Mode",
+    "disableTooltip": "Streamer Mode is on — click to disable"
   },
   "demo": {
     "lobbyNote": "Demo: everything runs in your browser and resets when you reload.",

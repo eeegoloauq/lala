@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { parseMarkup, type MarkupNode } from '../lib/chatMarkup';
 import { usePresence } from '../lib/presence';
 import { openProfile } from '../lib/profileCard';
+import { useLiveParticipants } from '../lib/roomStatusStore';
 import './chat-text.css';
 
 interface ChatTextProps {
@@ -107,7 +108,9 @@ function Spoiler({ children }: { children: ReactNode }) {
 /** The person's current name; a mention outlives a rename because it carries the identity. */
 function Mention({ identity, isMe }: { identity: string; isMe: boolean }) {
     const { t } = useTranslation();
-    const name = usePresence()?.get(identity)?.name;
+    const presenceName = usePresence()?.get(identity)?.name;
+    const liveName = useLiveParticipants().get(identity);
+    const name = presenceName ?? liveName;
     // Someone the server no longer knows (left, or came back as a new device): there is
     // no name or profile to show, so the mention stays text instead of opening an empty card.
     if (!name) {

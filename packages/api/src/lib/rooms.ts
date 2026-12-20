@@ -60,10 +60,35 @@ redis.call('DEL', KEYS[1], KEYS[2], KEYS[3], KEYS[6], KEYS[7], KEYS[8])
 redis.call('SREM', KEYS[4], ARGV[1])
 `;
 
+// Updates an existing room, renaming its name claim atomically if the name changed.
+// KEYS[1] = roomKey(id), KEYS[2] = oldNameKey, KEYS[3] = newNameKey
+// ARGV[1] = id, ARGV[2] = json, ARGV[3] = roomKey('')
+const UPDATE = `
+if redis.call('EXISTS', KEYS[1]) == 0 then return 'not_found' end
+if KEYS[2] ~= KEYS[3] then
+  local holder = redis.call('GET', KEYS[3])
+  if holder and holder ~= ARGV[1] and redis.call('EXISTS', ARGV[3] .. holder) == 1 then
+    return 'name_taken'
+  end
+  if redis.call('GET', KEYS[2]) == ARGV[1] then redis.call('DEL', KEYS[2]) end
+  redis.call('SET', KEYS[3], ARGV[1])
+end
+redis.call('SET', KEYS[1], ARGV[2])
+return 'ok'
+`;
+
 /** Stores a new room under its name, or returns the live room that already has that name. */
 export async function claimRoom(room: RoomState): Promise<{ room: RoomState; created: boolean }> {
     const existing = await redis().eval(CLAIM, 2, nameKey(room.name), ROOMS, room.id, JSON.stringify(room), roomKey('')) as string | null;
     return existing ? { room: JSON.parse(existing), created: false } : { room, created: true };
+}
+
+/** Updates an existing room's state and atomically moves its name claim if renamed. */
+export async function updateRoom(room: RoomState, previousName: string): Promise<'ok' | 'not_found' | 'name_taken'> {
+    return await redis().eval(
+        UPDATE, 3, roomKey(room.id), nameKey(previousName), nameKey(room.name),
+        room.id, JSON.stringify(room), roomKey(''),
+    ) as 'ok' | 'not_found' | 'name_taken';
 }
 
 /** Stores a configured room under its name, taking the name over from a live room that has it. */

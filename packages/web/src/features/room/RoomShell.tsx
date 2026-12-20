@@ -10,6 +10,7 @@ import { ControlBar } from './ControlBar/ControlBar';
 import { openInCall, useOpenInCall } from '../../lib/textChat';
 import { ChatPanel, CHAT_BELOW_QUERY, DESKTOP_CHAT_QUERY } from './ChatPanel/ChatPanel';
 import type { ChatPlacement } from './ChatPanel/ChatPanel';
+import type { MentionCandidate } from './ChatPanel/composerTools';
 import { useMicSound, useTalkingWhileMuted } from './hooks/useMicSounds';
 import { playMuteSound, playUnmuteSound } from '../../lib/sounds';
 import { useIosAudioKeepAlive } from './hooks/useIosAudioKeepAlive';
@@ -155,7 +156,26 @@ export function RoomShell({ canModerate, name, startDeafened = false, onOpenSett
     // there, and the chat button still opens it fullscreen.
     const chatBelow = chatBelowFits && focusOn && !chatOpen;
 
-    const { unreadCount, resetUnread } = useChatNotifications(settings, messages, chatOpen || chatBelow, localParticipant.identity, fileTransfers);
+    const openCallChat = useCallback(() => {
+        openInCall(null);
+        setChatOpen(true);
+    }, []);
+
+    const { unreadCount, resetUnread } = useChatNotifications(
+        settings,
+        messages,
+        chatOpen || chatBelow,
+        localParticipant.identity,
+        fileTransfers,
+        openCallChat,
+    );
+
+    const callMentions = useMemo<MentionCandidate[]>(
+        () => participants
+            .filter(p => p.identity !== localParticipant.identity)
+            .map(p => ({ identity: p.identity, name: p.name || p.identity })),
+        [participants, localParticipant.identity],
+    );
 
     const handleOpenChat = useCallback(() => {
         setChatOpen((v) => {
@@ -277,6 +297,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, onOpenSett
             onSendFile={sendFile}
             onCancelFile={cancelSend}
             placement={placement}
+            mentions={callMentions}
         />
     );
 

@@ -163,11 +163,13 @@ export function ProfileSection({ headerRef, displayName, onRename, myAvatar, onA
               <div>
                 <div className="settings-row-label">{t('settings.yourId')}</div>
                 <div className="settings-row-desc">{t('settings.yourIdHint')}</div>
-                <code className="settings-identity">{identity}</code>
+                <code className="settings-identity">{settings.streamerMode ? '••••••••••••••••' : identity}</code>
               </div>
-              <button className="accent-reset-btn" onClick={copyIdentity}>
-                {copied ? t('settings.copied') : t('settings.copy')}
-              </button>
+              {!settings.streamerMode && (
+                <button className="accent-reset-btn" onClick={copyIdentity}>
+                  {copied ? t('settings.copied') : t('settings.copy')}
+                </button>
+              )}
             </div>
           </details>
         )}

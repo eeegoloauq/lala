@@ -19,6 +19,7 @@ export interface RoomInfo {
     participants: Array<{ identity: string; name: string; avatar?: string }>; // avatar: version, see avatarUrl in the web client
     adminIdentity?: string;          // creator's identity, shown as crown in UI
     permanent: boolean;              // listed in the server config; exists even when empty, can't be deleted
+    stage: boolean;                  // only the creator and admins speak, show video or share a screen; others can be given the floor
     canModerate: boolean;            // whether the caller (X-Lala-Device) may kick, ban, mute and delete
     canJoin: boolean;                // whether the caller may join (the config can limit a room to members)
     screenSharingParticipants: string[];
@@ -88,6 +89,17 @@ export interface CreateRoomRequest {
     password?: RoomPassword;
     maxParticipants?: number;
     stage?: boolean;   // only the creator and admins speak, show video or share a screen; others can be given the floor
+}
+
+/**
+ * Payload for PATCH /api/rooms/:id (creator and admins, non-permanent rooms only).
+ * Omitted fields keep their current value; `password: null` removes the password.
+ */
+export interface UpdateRoomRequest {
+    name?: string;
+    password?: RoomPassword | null;
+    maxParticipants?: number;
+    stage?: boolean;
 }
 
 /** One server ban, from GET /api/admin/bans; the address the person last used is banned for a day. */

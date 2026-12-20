@@ -11,7 +11,7 @@ import { TextChannelView } from '../../text/TextChannelView';
 import { RulesView } from '../../text/RulesView';
 import { HashIcon } from '../../text/icons';
 import { PinsButton } from '../../text/PinsButton';
-import type { StagedFile } from './composerTools';
+import type { MentionCandidate, StagedFile } from './composerTools';
 import './chat-panel.css';
 
 /** Below this width the chat stays the existing floating/fullscreen overlay; at or above it, chat docks as a proper reflowing column. */
@@ -37,9 +37,11 @@ interface ChatPanelProps {
     onSendFile?: (file: File) => Promise<{ ok: boolean; error?: 'tooLarge' }>;
     /** Cancels an in-progress outgoing file transfer. */
     onCancelFile?: (id: string) => void;
+    /** People who can be `@`-mentioned in the call chat. */
+    mentions?: MentionCandidate[];
 }
 
-export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, onClose, placement = 'dock', onSendFile, onCancelFile }: ChatPanelProps) {
+export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, onClose, placement = 'dock', onSendFile, onCancelFile, mentions }: ChatPanelProps) {
     const { t } = useTranslation();
     const panelRef = useRef<HTMLDivElement>(null);
     const overlay = placement === 'overlay';
@@ -129,7 +131,7 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
 
             {fileError && <div className="cp-rate-limit">{fileError}</div>}
 
-            <ChatComposer send={sendWithFiles} isSending={isSending} mayChat={mayChat} staged={stagedFiles} />
+            <ChatComposer send={sendWithFiles} isSending={isSending} mayChat={mayChat} staged={stagedFiles} mentions={mentions} />
             </>)}
         </div>
     );

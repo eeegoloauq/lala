@@ -1,4 +1,4 @@
-import type { AvatarResponse, RoomInfo, CreateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresencePerson, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse } from './types';
+import type { AvatarResponse, RoomInfo, CreateRoomRequest, UpdateRoomRequest, TokenRequest, TokenResponse, RoomBan, BansResponse, AccessStatus, InviteResponse, Me, ServerBan, ServerBansResponse, RoomBot, RoomBotsResponse, PresencePerson, PresenceResponse, PresenceTicketResponse, PresenceUpdate, PresenceUpdateResponse, ActivityImageResponse, ChannelsResponse, MessagesResponse, ChatMessage, ChatAttachment, UploadResponse, SendMessageRequest, PinsResponse } from './types';
 import { ApiError } from './types';
 import { getDeviceId } from './identity';
 import { IS_DEMO } from './env';
@@ -134,6 +134,10 @@ export function getRoom(roomId: string): Promise<RoomInfo> {
 /** Returns the live room with this name if there is one, otherwise a new room. */
 export function createRoom(req: CreateRoomRequest): Promise<RoomInfo> {
     return request<RoomInfo>('/rooms', send('POST', req));
+}
+
+export function updateRoom(roomId: string, req: UpdateRoomRequest): Promise<RoomInfo> {
+    return request<RoomInfo>(`/rooms/${encodeURIComponent(roomId)}`, send('PATCH', req));
 }
 
 export function deleteRoom(roomId: string): Promise<void> {

@@ -5,6 +5,7 @@ export type {
     AvatarResponse,
     RoomInfo,
     CreateRoomRequest,
+    UpdateRoomRequest,
     TokenRequest,
     TokenResponse,
     ApiErrorCode,

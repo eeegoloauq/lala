@@ -10,7 +10,7 @@ import './room-header.css';
  * can hear it, and the invite link. From the server's room list and the live participants,
  * so the demo gets the same header.
  */
-export function RoomHeader({ room }: { room: RoomInfo | undefined }) {
+export function RoomHeader({ room, streamerMode = false }: { room: RoomInfo | undefined; streamerMode?: boolean }) {
     const { t } = useTranslation();
     const live = useLiveParticipants();
     const { share, copied } = useCopyInvite();
@@ -37,14 +37,16 @@ export function RoomHeader({ room }: { room: RoomInfo | undefined }) {
                     </span>
                 )}
             </span>
-            <button
-                className={`room-header-invite${copied === room.id ? ' copied' : ''}`}
-                onClick={() => share(room.id, !!room.passwordSalt)}
-                aria-label={copied === room.id ? t('roomHeader.copied') : t('roomHeader.copyInvite')}
-            >
-                <LinkIcon size={14} strokeWidth={2} />
-                <span className="room-header-invite-label">{copied === room.id ? t('roomHeader.copied') : t('roomHeader.copyInvite')}</span>
-            </button>
+            {!streamerMode && (
+                <button
+                    className={`room-header-invite${copied === room.id ? ' copied' : ''}`}
+                    onClick={() => share(room.id, !!room.passwordSalt)}
+                    aria-label={copied === room.id ? t('roomHeader.copied') : t('roomHeader.copyInvite')}
+                >
+                    <LinkIcon size={14} strokeWidth={2} />
+                    <span className="room-header-invite-label">{copied === room.id ? t('roomHeader.copied') : t('roomHeader.copyInvite')}</span>
+                </button>
+            )}
         </div>
     );
 }

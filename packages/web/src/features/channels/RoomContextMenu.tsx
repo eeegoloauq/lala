@@ -20,14 +20,16 @@ export interface RoomContextMenuProps {
     canModerate: boolean;
     /** Configured rooms can't be deleted from the app. */
     permanent: boolean;
+    streamerMode?: boolean;
     x: number;
     y: number;
+    onEdit?: (roomId: string) => void;
     onOpenBans: (roomId: string) => void;
     onClose: () => void;
 }
 
-/** Right-click (long press on touch) menu on a room row: the invite link for everyone, bans and delete for its moderators. */
-export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, permanent, x, y, onOpenBans, onClose }: RoomContextMenuProps) {
+/** Right-click (long press on touch) menu on a room row: the invite link for everyone, edit, bans and delete for its moderators. */
+export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, permanent, streamerMode = false, x, y, onEdit, onOpenBans, onClose }: RoomContextMenuProps) {
     const { t } = useTranslation();
     const { ref, style } = useMenuPosition(x, y);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -68,10 +70,23 @@ export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, pe
         <div className="ctx-menu" style={style} ref={ref}>
             <div className="ctx-menu-name">{roomName}</div>
 
-            <button className="ctx-menu-item" onClick={() => copy(roomId, hasPassword)}>
-                <LinkIcon size={14} strokeWidth={2} />
-                {justCopied ? t('roomHeader.copied') : t('roomHeader.copyInvite')}
-            </button>
+            {!streamerMode && (
+                <button className="ctx-menu-item" onClick={() => copy(roomId, hasPassword)}>
+                    <LinkIcon size={14} strokeWidth={2} />
+                    {justCopied ? t('roomHeader.copied') : t('roomHeader.copyInvite')}
+                </button>
+            )}
+
+            {canModerate && !permanent && onEdit && <button
+                className="ctx-menu-item"
+                onClick={() => { onEdit(roomId); onClose(); }}
+            >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+                {t('editRoom.menuItem')}
+            </button>}
 
             {canModerate && <button
                 className="ctx-menu-item"

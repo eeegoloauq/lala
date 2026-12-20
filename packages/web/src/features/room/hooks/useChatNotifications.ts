@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReceivedChatMessage } from '@livekit/components-react';
 import { playChatSound } from '../../../lib/sounds';
+import { desktopNotificationsAllowed } from '../../../lib/chatNotify';
+import { plainText } from '../../../lib/chatMarkup';
 import { speak } from '../../../lib/tts';
 import { ttsOptsFromSettings } from '../lib/ttsOpts';
 import type { AppSettings } from '../../settings/types';
@@ -26,17 +28,38 @@ export function useChatNotifications(
     chatOpen: boolean,
     localParticipantIdentity: string,
     fileTransfers: FileTransferItem[] = [],
+    onOpenChat?: () => void,
 ): UseChatNotificationsResult {
     const { t } = useTranslation();
     const [unreadCount, setUnreadCount] = useState(0);
     const prevMsgCountRef = useRef(0);
     const prevFileCountRef = useRef(0);
 
-    // Keep settings in a ref so this effect doesn't need to re-run on every settings change
+    // Keep settings and callback in refs so effects don't need to re-run on every change
     const settingsRef = useRef(settings);
-    useEffect(() => { settingsRef.current = settings; });
+    const onOpenChatRef = useRef(onOpenChat);
+    useEffect(() => {
+        settingsRef.current = settings;
+        onOpenChatRef.current = onOpenChat;
+    });
 
-    // Track unread messages, play sounds, TTS
+    const showDesktop = useCallback((title: string, body: string) => {
+        const s = settingsRef.current;
+        if (!s.chatNotifications || s.presenceStatus === 'dnd' || (s.streamerMode && s.streamerModeHideNotifications) || !desktopNotificationsAllowed()) return;
+        if (document.visibilityState === 'visible' && document.hasFocus()) return;
+        try {
+            const n = new Notification(title, { body: body.slice(0, 180), tag: 'lala-call-chat' });
+            n.onclick = () => {
+                window.focus();
+                onOpenChatRef.current?.();
+                n.close();
+            };
+        } catch {
+            // Some browsers allow notifications only from a service worker; the sound was enough.
+        }
+    }, []);
+
+    // Track unread messages, play sounds, desktop notifications, TTS
     useEffect(() => {
         const newMsgs = messages.slice(prevMsgCountRef.current);
         const s = settingsRef.current;
@@ -45,7 +68,10 @@ export function useChatNotifications(
 
         if (incoming.length > 0) {
             if (!chatOpen) setUnreadCount((c) => c + incoming.length);
-            if (s.soundChat) playChatSound();
+            if (s.soundChat && s.presenceStatus !== 'dnd' && !(s.streamerMode && s.streamerModeMuteSounds)) playChatSound();
+            const last = incoming[incoming.length - 1];
+            const sender = last.from?.name || last.from?.identity || t('system.someone');
+            showDesktop(sender, plainText(last.message, () => '…'));
         }
         if (s.chatTTS && allNew.length > 0) {
             for (const m of allNew) {
@@ -54,7 +80,7 @@ export function useChatNotifications(
             }
         }
         prevMsgCountRef.current = messages.length;
-    }, [messages, localParticipantIdentity, chatOpen, t]);
+    }, [messages, localParticipantIdentity, chatOpen, t, showDesktop]);
 
     // Same pipeline for incoming file transfers, keyed off first appearance (not progress/status
     // updates) so a single file only ever notifies once.
@@ -65,7 +91,9 @@ export function useChatNotifications(
 
         if (newFiles.length > 0) {
             if (!chatOpen) setUnreadCount((c) => c + newFiles.length);
-            if (s.soundChat) playChatSound();
+            if (s.soundChat && s.presenceStatus !== 'dnd' && !(s.streamerMode && s.streamerModeMuteSounds)) playChatSound();
+            const last = newFiles[newFiles.length - 1];
+            showDesktop(last.displayName, t('chat.fileSent', { name: last.displayName }));
             if (s.chatTTS) {
                 for (const f of newFiles) {
                     speak(t('chat.fileSent', { name: f.displayName }), ttsOptsFromSettings(s));
@@ -73,7 +101,7 @@ export function useChatNotifications(
             }
         }
         prevFileCountRef.current = incomingFiles.length;
-    }, [fileTransfers, chatOpen, t]);
+    }, [fileTransfers, chatOpen, t, showDesktop]);
 
     // Sync unread count to Electron badge
     useEffect(() => {

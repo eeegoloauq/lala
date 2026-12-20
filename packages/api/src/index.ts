@@ -50,7 +50,7 @@ const port = parseInt(process.env.API_PORT || '3001', 10);
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000').split(',').map(o => o.trim());
 app.use(cors({
     origin: allowedOrigins,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 }));
 
 const limiter = (max: number, skip?: (req: express.Request) => boolean) => rateLimit({

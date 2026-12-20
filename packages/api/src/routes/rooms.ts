@@ -5,9 +5,10 @@ import { getRoomService, isNotFound } from '../lib/livekit';
 import { callerIdentity } from '../lib/identity';
 import { config } from '../lib/config';
 import { configRoomSalt, deriveRoomAuthKey, hashRoomKey } from '../lib/passwords';
-import { can, canCreateRooms, isModerator, mayAddBot, mayEnter } from '../lib/rights';
+import { can, canCreateRooms, isModerator, mayAddBot, mayEnter, permissionFor } from '../lib/rights';
 import { listAddedBots } from '../lib/botInvites';
-import { claimRoom, dropRoom, findRoomByName, generateRoomId, getRoom, listMuted, listRoomStates, listVoiced, putPermanentRoom, type RoomState } from '../lib/rooms';
+import { claimRoom, dropRoom, findRoomByName, flagsOf, generateRoomId, getRoom, listMuted, listRoomStates, listVoiced, putPermanentRoom, updateRoom, type RoomState } from '../lib/rooms';
+import { broadcastSse } from '../lib/sse';
 import { sanitizeDisplayText } from '../lib/sanitize';
 import { isShutOut } from '../lib/bans';
 import { botOf, isBotIdentity } from '../lib/bots';
@@ -27,6 +28,10 @@ export function invalidateRoomsCache(): void {
     generation++;
     cache = null;
     inflight = null;
+}
+
+function isStage(rights: RoomState['rights']): boolean {
+    return rights.speak === 'admins' && rights.video === 'admins' && rights.screen === 'admins';
 }
 
 function readDeafened(metadata: string): boolean {
@@ -58,6 +63,7 @@ async function describe(state: RoomState): Promise<ListedRoom> {
         participants: participants.map((p) => ({ identity: p.identity, name: p.name || p.identity, avatar: avatars.get(p.identity) })),
         adminIdentity: state.creator,
         permanent: state.permanent !== undefined,
+        stage: isStage(state.rights),
         screenSharingParticipants: withTrack(TrackSource.SCREEN_SHARE),
         mutedParticipants: withTrack(TrackSource.MICROPHONE, true),
         deafenedParticipants: participants.filter((p) => readDeafened(p.metadata)).map((p) => p.identity),
@@ -215,6 +221,86 @@ export function createRoomsRouter(): Router {
             invalidateRoomsCache();
         }
         res.status(created ? 201 : 200).json(forCaller(req, await describe(room)));
+    });
+
+    router.patch('/:id', async (req: Request<{ id: string }>, res: Response) => {
+        const room = await getRoom(req.params.id);
+        if (!room) {
+            res.status(404).json({ error: 'room_not_found' });
+            return;
+        }
+        if (room.permanent || !isModerator(callerIdentity(req), room)) {
+            res.status(403).json({ error: 'forbidden' });
+            return;
+        }
+
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const hasName = body.name !== undefined;
+        const name = hasName ? (typeof body.name === 'string' ? sanitizeDisplayText(body.name, 50) : '') : room.name;
+        const max = body.maxParticipants !== undefined ? body.maxParticipants : room.maxParticipants;
+        const hasPassword = body.password !== undefined;
+        const clearPassword = body.password === null;
+        const parsedPassword = hasPassword && !clearPassword ? parsePassword(body.password) : undefined;
+        const stage = body.stage !== undefined ? body.stage : isStage(room.rights);
+
+        if (!name || parsedPassword === null || typeof stage !== 'boolean'
+            || !Number.isInteger(max) || (max as number) < 0 || (max as number) > 100) {
+            res.status(400).json({ error: 'invalid_input' });
+            return;
+        }
+
+        const participants = await getRoomService().listParticipants(room.id).catch((err) => {
+            if (isNotFound(err)) return [];
+            throw err;
+        });
+
+        // Password rooms derive E2EE keys on the client; changing or removing the password
+        // while people are connected would split encryption keys between current and new joiners.
+        if (hasPassword && participants.length > 0) {
+            res.status(409).json({ error: 'room_not_empty' });
+            return;
+        }
+
+        const nextRights = stage
+            ? { ...config().defaults, speak: 'admins' as const, video: 'admins' as const, screen: 'admins' as const }
+            : config().defaults;
+        const nextPassword = clearPassword
+            ? undefined
+            : parsedPassword
+                ? { salt: parsedPassword.salt, verifier: await hashRoomKey(parsedPassword.key) }
+                : room.password;
+
+        const updated: RoomState = {
+            ...room,
+            name,
+            maxParticipants: max as number,
+            password: nextPassword,
+            rights: nextRights,
+        };
+
+        const result = await updateRoom(updated, room.name);
+        if (result === 'not_found') {
+            res.status(404).json({ error: 'room_not_found' });
+            return;
+        }
+        if (result === 'name_taken') {
+            res.status(409).json({ error: 'name_taken' });
+            return;
+        }
+
+        // Bring connected participants' LiveKit grants in line when stage mode changes.
+        if (stage !== isStage(room.rights) && participants.length > 0) {
+            await Promise.all(participants.map(async (p) => {
+                const flags = await flagsOf(updated.id, p.identity);
+                await getRoomService().updateParticipant(updated.id, p.identity, {
+                    permission: permissionFor(p.identity, updated, flags),
+                }).catch((err) => { if (!isNotFound(err)) throw err; });
+            }));
+        }
+
+        invalidateRoomsCache();
+        broadcastSse('rooms_updated', { trigger: 'room_updated' });
+        res.json(forCaller(req, await describe(updated)));
     });
 
     router.delete('/:id', async (req: Request<{ id: string }>, res: Response) => {
