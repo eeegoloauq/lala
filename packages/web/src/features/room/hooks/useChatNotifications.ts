@@ -45,7 +45,7 @@ export function useChatNotifications(
 
     const showDesktop = useCallback((title: string, body: string) => {
         const s = settingsRef.current;
-        if (!s.chatNotifications || s.presenceStatus === 'dnd' || (s.streamerMode && s.streamerModeHideNotifications) || !desktopNotificationsAllowed()) return;
+        if (!s.chatNotifications || s.presenceStatus === 'dnd' || !desktopNotificationsAllowed()) return;
         if (document.visibilityState === 'visible' && document.hasFocus()) return;
         try {
             const n = new Notification(title, { body: body.slice(0, 180), tag: 'lala-call-chat' });
@@ -68,7 +68,7 @@ export function useChatNotifications(
 
         if (incoming.length > 0) {
             if (!chatOpen) setUnreadCount((c) => c + incoming.length);
-            if (s.soundChat && s.presenceStatus !== 'dnd' && !(s.streamerMode && s.streamerModeMuteSounds)) playChatSound();
+            if (s.soundChat && s.presenceStatus !== 'dnd') playChatSound();
             const last = incoming[incoming.length - 1];
             const sender = last.from?.name || last.from?.identity || t('system.someone');
             showDesktop(sender, plainText(last.message, () => '…'));
@@ -91,7 +91,7 @@ export function useChatNotifications(
 
         if (newFiles.length > 0) {
             if (!chatOpen) setUnreadCount((c) => c + newFiles.length);
-            if (s.soundChat && s.presenceStatus !== 'dnd' && !(s.streamerMode && s.streamerModeMuteSounds)) playChatSound();
+            if (s.soundChat && s.presenceStatus !== 'dnd') playChatSound();
             const last = newFiles[newFiles.length - 1];
             showDesktop(last.displayName, t('chat.fileSent', { name: last.displayName }));
             if (s.chatTTS) {

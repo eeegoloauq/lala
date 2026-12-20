@@ -500,18 +500,6 @@
     "save": "Save",
     "saving": "Saving..."
   },
-  "streamerMode": {
-    "title": "Streamer Mode",
-    "enable": "Enable Streamer Mode",
-    "enableHint": "Hides invite links, your ID, server address and saved passwords",
-    "muteSounds": "Silence notification sounds",
-    "muteSoundsHint": "Mutes join, leave, screen share and chat sounds while active",
-    "hideNotifications": "Hide desktop notifications",
-    "hideNotificationsHint": "Suppresses system notification popups while active",
-    "hidden": "Hidden while Streamer Mode is on",
-    "enableTooltip": "Enable Streamer Mode",
-    "disableTooltip": "Streamer Mode is on — click to disable"
-  },
   "demo": {
     "lobbyNote": "Demo: everything runs in your browser and resets when you reload.",
     "callNote": "Demo call: the people here are simulated, and your microphone, camera and screen stay on this page.",

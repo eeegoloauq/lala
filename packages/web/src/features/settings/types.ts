@@ -61,9 +61,6 @@ export interface AppSettings {
   shareLocalTime: boolean;   // the time zone goes with the profile, so others see the local time
   shareActivity: typeof SHARE_ACTIVITY_CHOICES[number]; // desktop: games and music
   shareBrowserMedia: boolean; // desktop: also what plays in a browser (video titles too)
-  streamerMode: boolean;      // hide invite links, IDs and secrets while streaming
-  streamerModeMuteSounds: boolean;
-  streamerModeHideNotifications: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -107,9 +104,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   presenceStatus: 'online',
   profileAbout: '',
   shareLocalTime: true,
-  shareActivity: 'ask',
+  shareActivity: 'on',
   shareBrowserMedia: false,
-  streamerMode: false,
-  streamerModeMuteSounds: true,
-  streamerModeHideNotifications: true,
 };

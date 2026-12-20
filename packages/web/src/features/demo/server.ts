@@ -66,20 +66,13 @@ const RADIO = bot('radio', {
     commands: [{ name: '!play', description: 'song name' }, { name: '!skip', description: 'next song' }, { name: '!queue', description: "what's next" }, { name: '!np', description: 'current song' }],
     speaks: true, chats: true, listens: false,
 });
-const MINUTES = bot('minutes', {
-    status: 'Taking notes',
-    commands: [{ name: '!stop', description: 'pause notes' }, { name: '!summary', description: 'summary so far' }],
-    speaks: false, chats: true, listens: true,
-});
 
-// Bots the visitor can add to a room, as `invite:` in the config allows; Quiz is offline.
+// Bot the visitor can add to a room, as `invite:` in the config allows.
 const ADDABLE: Array<{ person: Person; online: boolean }> = [
     { person: bot('dice', { status: 'Ready to roll', commands: [{ name: '!roll', description: 'dice such as 2d6' }, { name: '!leave', description: 'take Dice out of this room' }], speaks: false, chats: true, listens: false }), online: true },
-    { person: bot('scribe', { status: 'Taking notes', commands: [{ name: '!summary', description: 'summary so far' }], speaks: false, chats: true, listens: true }), online: true },
-    { person: bot('quiz', { status: '', commands: [], speaks: false, chats: true, listens: false }), online: false },
 ];
 
-const CROWD = ['Mira', 'Theo', 'Sasha', 'Ines', 'Kofi', 'Lena', 'Ravi', 'Yuki', 'Omar', 'Elsa', 'Nika', 'Jonas'].map(person);
+const CROWD = ['Mira', 'Theo', 'Sasha', 'Ines', 'Kofi', 'Lena'].map(person);
 
 function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): DemoRoom {
     return {
@@ -103,20 +96,18 @@ function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): De
 
 // Seeded rooms keep fixed IDs, so a demo link like /room/lounge survives the reset on reload.
 const rooms: DemoRoom[] = [
-    room('Lounge', [...CROWD.slice(0, 4), RADIO], { id: 'lounge', permanent: true, muted: new Set([CROWD[2].identity]), sharing: new Set([CROWD[1].identity, CROWD[3].identity]) }),
-    room('Gaming', [...CROWD.slice(4, 7), MINUTES], { id: 'gaming', deafened: new Set([CROWD[6].identity]) }),
-    room('Study', CROWD.slice(7, 9), { id: 'study', maxParticipants: 2 }),
-    room(`Locked · ${DEMO_PASSWORD}`, CROWD.slice(9, 10), { id: 'locked' }),
-    room('Late night', [], { id: 'late-night' }),
+    room('Lounge', [...CROWD.slice(0, 3), RADIO], { id: 'lounge', permanent: true, muted: new Set([CROWD[2].identity]), sharing: new Set([CROWD[1].identity]) }),
+    room('Gaming', CROWD.slice(3, 5), { id: 'gaming', deafened: new Set([CROWD[4].identity]) }),
+    room(`Locked · ${DEMO_PASSWORD}`, CROWD.slice(5, 6), { id: 'locked' }),
 ];
 // The demo server names everyone in its config, so people who close the app stay listed as
 // offline members. Some have the app open outside any call; a few are idle or busy.
-const LOBBY = ['Pia', 'Malik', 'Zoe', 'Hugo', 'Ada'].map(person);
-const AWAY = ['Bruno', 'Clara', 'Dmitri', 'Eve'].map(person);
+const LOBBY = ['Pia', 'Zoe'].map(person);
+const AWAY = ['Bruno', 'Clara'].map(person);
 const EVERYONE = [...CROWD, ...LOBBY, ...AWAY];
 const presence = new Map<string, PresenceStatus>(EVERYONE.map(p => [p.identity, 'online']));
 for (const p of AWAY) presence.set(p.identity, 'offline');
-for (const [p, status] of [[CROWD[5], 'idle'], [CROWD[8], 'dnd'], [LOBBY[2], 'dnd'], [LOBBY[3], 'idle'], [LOBBY[4], 'idle']] as const) presence.set(p.identity, status);
+for (const [p, status] of [[CROWD[4], 'idle'], [LOBBY[1], 'dnd']] as const) presence.set(p.identity, status);
 let mine: { status: PresenceChoice; idle: boolean; name: string } = { status: 'online', idle: false, name: 'You' };
 
 const chat = demoChat(ME, () => mine.name, EVERYONE);
@@ -140,7 +131,6 @@ const PROFILES = new Map<string, PresenceProfile>([
         activity: { kind: 'playing', name: 'Hollow Depths', startedAt: demoStart - 80 * MIN, image: DEMO_GAME },
     }],
     [CROWD[4].identity, { timeZone: 'Africa/Accra', device: 'desktop', activity: { kind: 'playing', name: 'Orbital Freight', startedAt: demoStart - 12 * MIN, image: DEMO_GAME_2 } }],
-    [CROWD[7].identity, { about: 'Exam week, please be gentle.', timeZone: 'Asia/Tokyo', device: 'phone' }],
     [LOBBY[0].identity, {
         timeZone: 'Europe/Berlin', device: 'desktop',
         activity: { kind: 'listening', title: 'Paper Suns', artist: 'Mono Garden', album: 'Low Tide', player: 'Spotify', image: DEMO_COVER_2, url: 'https://open.spotify.com/search/Paper%20Suns', durationMs: 198_000, positionMs: 15_000, positionAt: demoStart },
@@ -177,7 +167,7 @@ function presenceActivity() {
 
 const serverBans: ServerBan[] = [{ identity: person('Spammer').identity, name: 'Spammer' }];
 // Derived in the background like a real client would; the locked room is ready long before anyone reaches it.
-const lockedRoom = rooms[3];
+const lockedRoom = rooms[2];
 const lockedKeys = (async () => {
     lockedRoom.salt = btoa(randomId());
     lockedRoom.key = (await deriveRoomKeys(DEMO_PASSWORD, lockedRoom.salt)).authKey;

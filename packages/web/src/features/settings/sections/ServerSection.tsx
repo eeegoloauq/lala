@@ -6,11 +6,10 @@ import { errorMessage } from '../../../lib/errorMessage';
 
 interface ServerSectionProps {
   headerRef: (el: HTMLElement | null) => void;
-  streamerMode?: boolean;
 }
 
 /** Server admins: people banned from the whole server. */
-export function ServerSection({ headerRef, streamerMode = false }: ServerSectionProps) {
+export function ServerSection({ headerRef }: ServerSectionProps) {
   const { t, i18n } = useTranslation();
   const [bans, setBans] = useState<ServerBan[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +42,7 @@ export function ServerSection({ headerRef, streamerMode = false }: ServerSection
             <div>
               <div className="settings-row-label">{ban.name}</div>
               <div className="settings-row-desc">
-                {ban.ipBannedUntil ? t('settings.ipBannedUntil', { time: time(ban.ipBannedUntil) }) : (streamerMode ? '••••••••••••••••' : ban.identity)}
+                {ban.ipBannedUntil ? t('settings.ipBannedUntil', { time: time(ban.ipBannedUntil) }) : ban.identity}
               </div>
             </div>
             <button className="accent-reset-btn" onClick={() => unban(ban.identity)}>{t('roomAdmin.unban')}</button>

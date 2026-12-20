@@ -20,7 +20,6 @@ export interface RoomContextMenuProps {
     canModerate: boolean;
     /** Configured rooms can't be deleted from the app. */
     permanent: boolean;
-    streamerMode?: boolean;
     x: number;
     y: number;
     onEdit?: (roomId: string) => void;
@@ -29,7 +28,7 @@ export interface RoomContextMenuProps {
 }
 
 /** Right-click (long press on touch) menu on a room row: the invite link for everyone, edit, bans and delete for its moderators. */
-export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, permanent, streamerMode = false, x, y, onEdit, onOpenBans, onClose }: RoomContextMenuProps) {
+export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, permanent, x, y, onEdit, onOpenBans, onClose }: RoomContextMenuProps) {
     const { t } = useTranslation();
     const { ref, style } = useMenuPosition(x, y);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -70,12 +69,10 @@ export function RoomContextMenu({ roomId, roomName, hasPassword, canModerate, pe
         <div className="ctx-menu" style={style} ref={ref}>
             <div className="ctx-menu-name">{roomName}</div>
 
-            {!streamerMode && (
-                <button className="ctx-menu-item" onClick={() => copy(roomId, hasPassword)}>
-                    <LinkIcon size={14} strokeWidth={2} />
-                    {justCopied ? t('roomHeader.copied') : t('roomHeader.copyInvite')}
-                </button>
-            )}
+            <button className="ctx-menu-item" onClick={() => copy(roomId, hasPassword)}>
+                <LinkIcon size={14} strokeWidth={2} />
+                {justCopied ? t('roomHeader.copied') : t('roomHeader.copyInvite')}
+            </button>
 
             {canModerate && !permanent && onEdit && <button
                 className="ctx-menu-item"

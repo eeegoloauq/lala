@@ -30,34 +30,19 @@ Everyone here is simulated, and a reload starts it all over.
 /** [minutes ago, who, text, extras]: #general as the visitor finds it. */
 type Line = [number, string, string, { pin?: true; replyTo?: number; react?: Record<string, string[]>; me?: true }?];
 const HISTORY: Line[] = [
-    [26 * 60, 'Theo', 'morning. who broke the coffee machine this time'],
-    [26 * 60 - 3, 'Sasha', 'it says **DESCALE** in capital letters. it has been saying that since june'],
-    [26 * 60 - 5, 'Kofi', 'the machine is fine, it just has *boundaries*'],
-    [25 * 60, 'Mira', '**Movie night** is Friday at 21:00 in Lounge.\n- bring snacks\n- Theo brings the projector he promised in March\n- vote for the film with a reaction below', { pin: true, react: { '🍿': ['Kofi', 'Lena', 'Ines'] } }],
-    [25 * 60 - 2, 'Theo', 'the projector is *definitely* coming this time', { replyTo: 3, react: { '😂': ['Sasha', 'Mira'] } }],
-    [24 * 60, 'Lena', 'shortlist so far:\n1. Arrival\n2. Paddington 2\n3. whatever Ravi keeps calling "a vibe"'],
-    [24 * 60 - 1, 'Ravi', 'it IS a vibe'],
-    [23 * 60, 'Yuki', 'Paddington 2 is the correct answer and I will not be taking questions', { react: { '💯': ['Lena', 'Omar', 'Mira', 'Zoe'] } }],
-    [9 * 60, 'Omar', 'for anyone who asked: the noise suppression setting is under Settings → Audio, `RNNoise` is the strong one'],
-    [9 * 60 - 4, 'Ines', 'it removed my keyboard, my dog AND my upstairs neighbour. 10/10'],
-    [7 * 60, 'Hugo', 'is the server down or is it me'],
-    [7 * 60 - 1, 'Elsa', 'it is you, Hugo'],
-    [7 * 60 - 1, 'Hugo', 'it was me. router was unplugged. the cat did it'],
-    [4 * 60, 'Ada', 'found this, explains why my build takes 9 minutes [a short guide to caching](https://example.com/caching)'],
-    [3 * 60, 'Nika', '||the ending of Arrival|| is the best ending of any film, no notes'],
-    [3 * 60 - 2, 'Jonas', 'NIKA', { react: { '😱': ['Pia', 'Malik'] } }],
-    [70, 'Kofi', 'reminder that the quiz bot is offline because someone asked it what a "mungo bean" was'],
-    [45, 'Mira', 'you should try the new text chat, it has __formatting__ now. select some text and see', { me: true }],
+    [25 * 60, 'Mira', '**Movie night** is Friday at 21:00 in Lounge.\n- bring snacks\n- Theo brings the projector\n- vote for the film with a reaction below', { pin: true, react: { '🍿': ['Kofi', 'Lena', 'Ines'] } }],
+    [25 * 60 - 2, 'Theo', 'the projector is *definitely* coming this time', { replyTo: 0, react: { '😂': ['Sasha', 'Mira'] } }],
+    [24 * 60, 'Lena', 'shortlist: Arrival or Paddington 2', { react: { '💯': ['Lena', 'Mira', 'Zoe'] } }],
+    [9 * 60, 'Kofi', 'for anyone who asked: noise suppression is under Settings → Audio, `RNNoise` is the strong one'],
+    [9 * 60 - 4, 'Ines', 'it removed my keyboard and my dog. 10/10'],
+    [3 * 60, 'Sasha', '||the ending of Arrival|| is still the best ending of any film', { react: { '😱': ['Pia'] } }],
+    [45, 'Mira', 'try the text chat, it has __formatting__ now. select some text and see', { me: true }],
 ];
 /** Said while the page is open, one now and then, each once. */
 const LIVE: Array<[string, string]> = [
     ['Zoe', 'just got here, what did I miss'],
-    ['Theo', 'update: the projector has been located. it was in the projector bag'],
-    ['Pia', 'can we do Paddington 2 AND Arrival. double feature. emotional range'],
-    ['Malik', 'brb, the dog wants to show me something urgent (a leaf)'],
     ['Theo', '{me} are you coming to movie night? we need one more vote'],
-    ['Lena', 'votes so far: Paddington 2 is winning by a lot'],
-    ['Ravi', 'my vibe movie got zero votes and I want that on the record'],
+    ['Lena', 'votes so far: Paddington 2 is winning'],
 ];
 
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];

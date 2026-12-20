@@ -48,7 +48,7 @@ export function useRoomAnnouncements(room: Room, settings: AppSettings, addSyste
     // that Chromium's echo cancellation makes when capture starts (see RoomView.tsx) instead
     // of being cut by it. Without a microphone it plays 300 ms after connecting.
     const announceSelfJoin = useEffectEvent(() => {
-        if (settings.soundJoinLeave && !(settings.streamerMode && settings.streamerModeMuteSounds)) playJoinSound();
+        if (settings.soundJoinLeave) playJoinSound();
         const movedBy = takeMovedBy(room.name);
         addSystem(movedBy ? t('system.movedYou', { by: movedBy }) : t('system.youJoined'), 'self-join');
     });
@@ -85,29 +85,28 @@ export function useRoomAnnouncements(room: Room, settings: AppSettings, addSyste
     }, [room]);
 
     useEffect(() => {
-        const muteSounds = settings.streamerMode && settings.streamerModeMuteSounds;
         const onJoin = (p: RemoteParticipant) => {
             kickedRef.current.delete(p.identity);
-            if (settings.soundJoinLeave && !muteSounds) playJoinSound();
+            if (settings.soundJoinLeave) playJoinSound();
             if (addedRef.current.delete(p.identity)) return;
             announce(t('system.joined', { name: p.name || p.identity }), `join-${p.identity}`);
         };
         const onLeave = (p: RemoteParticipant) => {
-            if (settings.soundJoinLeave && !muteSounds) playLeaveSound();
+            if (settings.soundJoinLeave) playLeaveSound();
             if (kickedRef.current.delete(p.identity)) return;
             announce(t('system.left', { name: p.name || p.identity }), `leave-${p.identity}`);
         };
         const onOwnLeave = () => {
-            if (settings.soundJoinLeave && !muteSounds) playLeaveSound();
+            if (settings.soundJoinLeave) playLeaveSound();
         };
         const onPublished = (pub: RemoteTrackPublication, p: RemoteParticipant) => {
             if (pub.source !== Track.Source.ScreenShare) return;
-            if (settings.soundScreenShare && !muteSounds) playScreenShareStartSound();
+            if (settings.soundScreenShare) playScreenShareStartSound();
             announce(t('system.screenShareStarted', { name: p.name || p.identity }), `screenshare-start-${p.identity}`);
         };
         const onUnpublished = (pub: RemoteTrackPublication, p: RemoteParticipant) => {
             if (pub.source !== Track.Source.ScreenShare) return;
-            if (settings.soundScreenShare && !muteSounds) playScreenShareStopSound();
+            if (settings.soundScreenShare) playScreenShareStopSound();
             announce(t('system.screenShareStopped', { name: p.name || p.identity }), `screenshare-stop-${p.identity}`);
         };
         const onData = (payload: Uint8Array, participant?: RemoteParticipant, _kind?: unknown, topic?: string) => {

@@ -152,7 +152,7 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
               onUpdate={onUpdate}
             />
 
-            <SecuritySection headerRef={setSectionRef('security')} settings={settings} onUpdate={onUpdate} />
+            <SecuritySection headerRef={setSectionRef('security')} />
 
             <DevicesSection
               headerRef={setSectionRef('devices')}
@@ -188,7 +188,7 @@ export function SettingsModal({ settings, onUpdate, onClose, displayName, onRena
 
             {isElectron && <DesktopSection headerRef={setSectionRef('desktop')} settings={settings} onUpdate={onUpdate} />}
 
-            {serverAdmin && <ServerSection headerRef={setSectionRef('server')} streamerMode={settings.streamerMode} />}
+            {serverAdmin && <ServerSection headerRef={setSectionRef('server')} />}
 
           {/* -- About -- */}
           <div className="settings-about">

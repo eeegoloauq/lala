@@ -60,7 +60,7 @@ export function usePresenceSync(identity: string | undefined, name: string, choi
         if (!identity || !name || paused) return;
         let alive = true;
         const send = async (retried = false) => {
-            const activity = shareActivity === 'on' && choice !== 'invisible' && detected ? await activityUpdate(detected) : undefined;
+            const activity = shareActivity !== 'off' && choice !== 'invisible' && detected ? await activityUpdate(detected) : undefined;
             if (!alive) return;
             const shared: PresenceProfileUpdate = {
                 about: about.trim() || undefined,

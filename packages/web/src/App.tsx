@@ -6,7 +6,6 @@ import { RoomView } from './features/room';
 import { WaveformWelcome } from './features/welcome/WaveformWelcome';
 import { RoomHeader } from './features/room/RoomHeader';
 import { ProfileCardHost } from './features/profile/ProfileCard';
-import { ActivityPrompt } from './features/profile/ActivityPrompt';
 import { useSettings } from './features/settings';
 import { useTheme } from './features/settings/ThemeProvider';
 import { useRooms } from './hooks/useRooms';
@@ -188,14 +187,14 @@ export default function App() {
     useEffect(() => {
         setNotifyContext({
             me: me?.identity,
-            sound: settings.soundChat && !(settings.streamerMode && settings.streamerModeMuteSounds),
-            desktop: settings.chatNotifications && !(settings.streamerMode && settings.streamerModeHideNotifications),
+            sound: settings.soundChat,
+            desktop: settings.chatNotifications,
             doNotDisturb: myStatus === 'dnd',
             open: (id) => handleOpenText({ kind: 'chat', id }),
             channelName: (id) => channels?.find(c => c.id === id)?.name,
             personName: (id) => presenceList?.get(id)?.name,
         });
-    }, [me?.identity, settings.soundChat, settings.chatNotifications, settings.streamerMode, settings.streamerModeMuteSounds, settings.streamerModeHideNotifications, myStatus, handleOpenText, channels, presenceList]);
+    }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList]);
 
     const handleLeave = () => {
         route.navigate('/');
@@ -311,8 +310,6 @@ export default function App() {
                         textView={textView}
                         onOpenText={handleOpenText}
                         gated={rulesPending}
-                        streamerMode={settings.streamerMode}
-                        onToggleStreamerMode={() => updateSettings({ streamerMode: !settings.streamerMode })}
                     />
                 </MobileDrawer>
 
@@ -343,7 +340,7 @@ export default function App() {
                         ) : <SidebarIcon size={18} />}
                     </button>
 
-                    {activeRoom && <RoomHeader room={rooms.find(r => r.id === activeRoom)} streamerMode={settings.streamerMode} />}
+                    {activeRoom && <RoomHeader room={rooms.find(r => r.id === activeRoom)} />}
                     {activeRoom ? (
                         <RoomView
                             roomName={activeRoom}
@@ -374,7 +371,6 @@ export default function App() {
                 )}
 
                 <ProfileCardHost rooms={rooms} onEditProfile={() => setSettingsOpen(true)} />
-                {!gated && settings.shareActivity === 'ask' && <ActivityPrompt onAnswer={shareActivity => updateSettings({ shareActivity })} />}
 
                 {settingsOpen && (
                     <Suspense fallback={null}>
