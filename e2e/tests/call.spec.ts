@@ -150,10 +150,11 @@ test('on a phone, menus open at the tap and drawers open over the chat', async (
     await page.setViewportSize({ width: 390, height: 844 });
     await createRoom(page, 'Phone menus');
 
-    // A camera that is off is not an error: the button looks like the other neutral buttons,
-    // without the red mute styling or dimming.
+    // A camera that is off matches the other idle action buttons (screen share, chat):
+    // neutral styling and an uncrossed icon; turning it on highlights it and shows the stop slash.
     const camera = page.getByRole('button', { name: 'Turn on camera' });
-    await expect(camera).not.toHaveClass(/cb-off/);
+    await expect(camera).not.toHaveClass(/cb-off|cb-active/);
+    await expect(camera.locator('svg line[x1="1"][y1="1"][x2="23"][y2="23"]')).toHaveCount(0);
     const buttonStyle = (locator: typeof camera) => locator.evaluate(el => {
         const s = getComputedStyle(el);
         return { color: s.color, background: s.backgroundColor, opacity: s.opacity };
