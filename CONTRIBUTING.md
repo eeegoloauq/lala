@@ -22,12 +22,16 @@ To start Redis, LiveKit, the API and the web client together behind one origin:
 
 It uses the pinned binaries downloaded by [`e2e/redis.sh`](e2e/redis.sh) and
 [`e2e/livekit.sh`](e2e/livekit.sh) (fetch them once, or run `cd e2e && npm run setup`).
-Vite proxies `/api`, `/rtc` and `/settings` on the same port, so testing from a phone or another
-machine on your LAN over HTTPS needs only one certificate (for example from `mkcert`):
+Vite proxies `/api`, `/rtc` and `/settings` on the same port. On `127.0.0.1` browsers treat HTTP
+as a secure context, so no certificate is needed. For a phone or another machine on your LAN,
+passing `LAN_IP` automatically generates and reuses a self-signed certificate in `.dev-tls/`:
 
 ```bash
-LAN_IP=<your-lan-ip> TLS_CERT=./cert.pem TLS_KEY=./key.pem ./scripts/dev.sh
+LAN_IP=<your-lan-ip> ./scripts/dev.sh
 ```
+
+Accept the warning once in the browser, or pass your own trusted pair (for example from `mkcert`)
+with `TLS_CERT` and `TLS_KEY` (set `TLS=0` to disable HTTPS, or `TLS=1` on localhost).
 
 Set `WEB_PORT`, `API_PORT`, `REDIS_PORT`, `LIVEKIT_PORT`, `RTC_TCP_PORT` or `RTC_UDP_PORT` to
 avoid port collisions with `e2e`. API response types live in [`packages/shared`](packages/shared/index.d.ts).
