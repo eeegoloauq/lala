@@ -49,7 +49,7 @@ const SettingsModal = lazy(() => import('./features/settings/SettingsModal').the
 export default function App() {
     const { t } = useTranslation();
     useVisualViewport();
-    const { rooms, error: roomsError, addRoom, refresh: refreshRooms, markLeft, clearLeft } = useRooms();
+    const { rooms, loading: roomsLoading, error: roomsError, addRoom, refresh: refreshRooms, markLeft, clearLeft } = useRooms();
     const { displayName, setDisplayName } = useDisplayName();
     const { me, failed: meFailed, retry: retryMe } = useMe();
     const { settings, updateSettings } = useSettings();
@@ -252,6 +252,18 @@ export default function App() {
         if (!settings.autoJoinLastRoom || route.roomId || !last) return;
         handleCreateRoom(last).catch(err => console.warn('[App] Joining the last room failed:', err));
     }, [displayName, gated, settings.autoJoinLastRoom, route.roomId, handleCreateRoom]);
+
+    // On launch (desktop/tablet), if nobody is in any voice room and text chats exist, open
+    // the first text chat instead of an empty welcome screen. If someone is already in a room,
+    // keep WaveformWelcome so the "Join …" CTA stays front and center.
+    const defaultChatTried = useRef(false);
+    useEffect(() => {
+        if (defaultChatTried.current || !displayName || gated || roomsLoading || !channels) return;
+        defaultChatTried.current = true;
+        if (isPhone || settings.autoJoinLastRoom || route.roomId || route.text || callRoomId) return;
+        if (channels.length === 0 || rooms.some(r => r.numParticipants > 0)) return;
+        navigate(`/chat/${channels[0].id}`);
+    }, [displayName, gated, roomsLoading, channels, isPhone, settings.autoJoinLastRoom, route.roomId, route.text, callRoomId, rooms, navigate]);
 
     if (!displayName) {
         return (
