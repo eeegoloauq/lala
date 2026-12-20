@@ -19,9 +19,8 @@ import { playChatSound, playJoinSound, playLeaveSound, playMuteSound, playUnmute
 import { setCallSession, useAvatarMap, setBotsInRoom, setDeafenedInRoom, setLiveParticipants, setMutedInRoom, setSpeakingUsers } from '../../lib/roomStatusStore';
 import type { BotDetails } from '../../lib/bots';
 import type { BotCard } from '../../lib/types';
-import { MY_IDENTITY, callState, enterRoom, leaveRoom, onRoomsChanged, setMyState } from './server';
+import { MY_IDENTITY, RADIO_ID, callState, currentRadioTrack, enterRoom, findRadioTrack, leaveRoom, nextRadioTrack, onRoomsChanged, setMyState, setRadioTrack } from './server';
 import type { CallState } from './server';
-import { fakeScreen } from './fakeScreen';
 import { useDemoFocus } from './useDemoFocus';
 import '../room/FocusLayout/focus-layout.css';
 import '../room/VideoGrid/video-grid.css';
@@ -203,6 +202,29 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
         receive({ identity: MY_IDENTITY, name }, message);
         const command = message.split(/\s/)[0];
         const answering = callState(roomId)?.people.find(p => p.bot?.commands.some(c => c.name === command));
+        if (answering?.identity === RADIO_ID) {
+            if (command === '!queue') {
+                const next = nextRadioTrack();
+                receive(answering, [next.title, next.artist].filter(Boolean).join(' · '));
+                return;
+            }
+            const query = message.slice(command.length).trim();
+            let track = currentRadioTrack();
+            if (command === '!skip') {
+                track = nextRadioTrack();
+                setRadioTrack(roomId, track);
+            } else if (command === '!play' && query) {
+                track = { ...findRadioTrack(query), addedBy: name };
+                setRadioTrack(roomId, track);
+            }
+            const addedBy = track.addedBy && t('profile.addedBy', { name: track.addedBy });
+            receive(answering, t('profile.playing'), {
+                title: track.title,
+                text: [track.artist, track.duration, addedBy].filter(Boolean).join(' · '),
+                icon: 'music',
+            });
+            return;
+        }
         if (answering) {
             setTimeout(() => receive(answering, t('demo.botReply', { command })), 400);
         }
@@ -211,9 +233,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
     const people = call?.people ?? [];
     const myAvatar = getMyAvatar() ?? undefined;
     const avatars = useAvatarMap();
-    const remoteScreens = useFakeScreens(call, (who) => t('demo.screenOf', { name: who }));
-    const screens = new Map(remoteScreens);
-    if (screen.stream) screens.set(MY_IDENTITY, screen.stream);
+    const screens = new Map<string, MediaStream>(screen.stream ? [[MY_IDENTITY, screen.stream]] : []);
     const cameras = new Map<string, MediaStream>(cam.stream ? [[MY_IDENTITY, cam.stream]] : []);
     const focus = useDemoFocus(screens, cameras);
     useEffect(() => { latest.current = { settings, onLeave, chatSeen: !hidden && chatOpen, t }; });
@@ -380,26 +400,4 @@ function StreamVideo({ stream, mirror = false, videoRef }: { stream: MediaStream
         else if (videoRef) videoRef.current = el;
     }, [videoRef]);
     return <video ref={setRef} autoPlay muted playsInline style={mirror ? { transform: 'scaleX(-1)' } : undefined} />;
-}
-
-/** A generated screen for each simulated person who shares one, made when they start and stopped when they end. */
-function useFakeScreens(call: CallState | null, labelFor: (name: string) => string): ReadonlyMap<string, MediaStream> {
-    const [streams, setStreams] = useState<ReadonlyMap<string, MediaStream>>(new Map());
-    const screensRef = useRef(new Map<string, { stream: MediaStream; stop: () => void }>());
-    const sharers = [...(call?.sharing ?? [])].filter(id => id !== MY_IDENTITY);
-    const key = sharers.sort().join(',');
-    useEffect(() => {
-        const screens = screensRef.current;
-        const wanted = new Set(key ? key.split(',') : []);
-        for (const [id, screen] of screens) if (!wanted.has(id)) { screen.stop(); screens.delete(id); }
-        for (const id of wanted) if (!screens.has(id)) {
-            const who = call?.people.find(p => p.identity === id)?.name ?? '';
-            const hue = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
-            screens.set(id, fakeScreen(labelFor(who), hue));
-        }
-        setStreams(new Map([...screens].map(([id, sc]) => [id, sc.stream])));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
-    useEffect(() => () => { screensRef.current.forEach(sc => sc.stop()); screensRef.current.clear(); }, []);
-    return streams;
 }

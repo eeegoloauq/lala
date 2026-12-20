@@ -6,6 +6,7 @@ import bruno from './assets/bruno.webp';
 import gameHollowDepths from './assets/game-hollow-depths.webp';
 import gameOrbitalFreight from './assets/game-orbital-freight.webp';
 import kofi from './assets/kofi.webp';
+import radio from './assets/radio.webp';
 import sasha from './assets/sasha.webp';
 import zoe from './assets/zoe.webp';
 
@@ -35,6 +36,7 @@ export const DEMO_GAME_2 = gameOrbitalFreight;
 
 export function demoAvatar(identity: string): string | undefined {
     if (identity === 'bot-lala') return `${import.meta.env.BASE_URL}icons/icon-maskable.svg`;
+    if (identity === 'bot-radio') return radio;
     if (identity === 'bot-dice') return DICE_AVATAR;
     const name = /^demo-([a-z]+)-/.exec(identity)?.[1];
     return name ? PEOPLE_AVATARS[name] : undefined;
