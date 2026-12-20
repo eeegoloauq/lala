@@ -41,10 +41,12 @@ export function CommandSuggestions({ items, active, onPick, onHover }: {
 
     return (
         <div className="cp-suggest">
-            <div className="cp-suggest-head">
-                <BotBadge />
-                {singleBot ? groups[0].bot : t('chat.botCommands')}
-            </div>
+            {singleBot && (
+                <div className="cp-suggest-head">
+                    <BotBadge />
+                    {groups[0].bot}
+                </div>
+            )}
             <div ref={listRef} id={SUGGESTIONS_ID} className="cp-suggest-list" role="listbox" aria-label={t('chat.botCommands')}>
                 {groups.map((g) => (
                     <div key={g.bot} className="cp-suggest-group" role="group" aria-label={g.bot}>
