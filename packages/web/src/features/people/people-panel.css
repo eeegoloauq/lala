@@ -11,7 +11,7 @@
 
 /* As tall as the room header beside it. */
 .people-header {
-    min-height: 56px;
+    min-height: 48px;
     box-sizing: border-box;
 }
 
@@ -117,7 +117,7 @@
 .people-toggle {
     position: absolute;
     z-index: var(--z-raised);
-    top: 12px;
+    top: 8px;
     right: 12px;
     width: 32px;
     height: 32px;

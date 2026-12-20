@@ -5,19 +5,19 @@
   /* The browser's own media players (songs, videos in chats) follow the theme. */
   --media-color-scheme: dark;
   /* Backgrounds */
-  --bg-primary: #313338;
-  --bg-secondary: #2b2d31;
-  --bg-sidebar: #1e1f22;
-  --bg-hover: #35373c;
-  --bg-active: #404249;
-  --bg-overlay: rgba(0, 0, 0, 0.7);
-  --bg-control: #2b2d31;
+  --bg-primary: #24262b;
+  --bg-secondary: #1e2024;
+  --bg-sidebar: #18191c;
+  --bg-hover: #2c2f36;
+  --bg-active: #353942;
+  --bg-overlay: rgba(0, 0, 0, 0.72);
+  --bg-control: #282b31;
 
   /* Text */
-  --text-primary: #dbdee1;
-  --text-secondary: #b5bac1;
-  --text-muted: #80848e;
-  --text-accent: #5865f2;
+  --text-primary: #eceef1;
+  --text-secondary: #b7bcc4;
+  --text-muted: #8b909a;
+  --text-accent: #6c77f5;
 
   /* Accent */
   --accent: #5865f2;
@@ -38,7 +38,7 @@
   --status-offline: var(--text-muted);
 
   /* Borders */
-  --border-color: #1e1f22;
+  --border-color: rgba(255, 255, 255, 0.08);
   --border-radius: 8px;
   --border-radius-lg: 12px;
   --border-radius-round: 50%;

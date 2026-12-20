@@ -68,8 +68,9 @@
 
 .sidebar-footer {
     margin-top: auto;
-    padding: 12px;
+    padding: 10px 12px;
     border-top: 1px solid var(--border-color);
+    background: var(--bg-secondary);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -90,7 +91,7 @@
 }
 
 .sidebar-footer {
-    --status-ring: var(--bg-sidebar);
+    --status-ring: var(--bg-secondary);
 }
 
 .sidebar-footer .user-name {
@@ -108,7 +109,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 34px;
+    min-height: 32px;
     padding: 0 8px;
     border-radius: 6px;
     cursor: pointer;

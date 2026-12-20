@@ -21,7 +21,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 56px;
+    height: 48px;
     padding: 0 12px 0 20px;
     border-bottom: 1px solid var(--border-color);
     background: var(--panel-header-bg);
@@ -116,8 +116,8 @@
     position: relative;
     display: flex;
     gap: 12px;
-    padding: 6px 20px 2px;
-    margin-top: 10px;
+    padding: 4px 20px 2px;
+    margin-top: 8px;
 }
 
 .tc-msg-continued {
@@ -469,16 +469,18 @@
 /* ─── Composer ─── */
 .tc-composer {
     flex-shrink: 0;
-    padding: 0 8px 8px;
+    padding: 0 12px 12px;
 }
 
 .tc-composer .cp-input-area {
     border-top: none;
-    padding: 0 8px;
+    padding: 0 4px;
 }
 
 .tc-composer .cp-input {
     font-size: 14px;
+    background: var(--bg-secondary);
+    padding: 9px 12px;
 }
 
 /* A chat nobody writes in shows this where its box would be. */
