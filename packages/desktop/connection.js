@@ -315,10 +315,20 @@ function showConnectionScreen(message) {
     renderServers();
 }
 
+function syncSplashPhase() {
+    const period = 1800;
+    const offset = -(Date.now() % period);
+    const icon = document.querySelector('#splashScreen .splash-icon');
+    const echo = document.querySelector('#splashScreen .splash-echo');
+    if (icon) icon.style.animationDelay = offset + 'ms';
+    if (echo) echo.style.animationDelay = (offset - period + 140) + 'ms';
+}
+
 function showAutoConnect(url) {
     autoConnecting = true;
     document.getElementById('mainContainer').style.display = 'none';
     document.getElementById('splashScreen').style.display = 'flex';
+    syncSplashPhase();
 
     saveServer(url);
     connectBtn.disabled = true;

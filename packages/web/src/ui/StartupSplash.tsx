@@ -1,4 +1,8 @@
+import { useMemo } from 'react';
 import './startup-splash.css';
+
+const SPIN_PERIOD_MS = 1800;
+const ECHO_LAG_MS = 140;
 
 function LalaMark() {
     return (
@@ -17,14 +21,23 @@ function LalaMark() {
 
 /**
  * Icon-only startup splash shared by AccessGate and App so startup transitions
- * stay on one quiet screen matching the desktop app.
+ * stay on one quiet screen matching the desktop app. Phase is locked to the system
+ * clock so handing off from the desktop splash window does not reset the rotation.
  */
 export function StartupSplash({ label }: { label: string }) {
+    const { iconDelay, echoDelay } = useMemo(() => {
+        const offset = -(Date.now() % SPIN_PERIOD_MS);
+        return {
+            iconDelay: `${offset}ms`,
+            echoDelay: `${offset - SPIN_PERIOD_MS + ECHO_LAG_MS}ms`,
+        };
+    }, []);
+
     return (
         <div className="startup-splash" role="status" aria-label={label}>
             <div className="startup-splash-mark">
-                <div className="startup-splash-echo"><LalaMark /></div>
-                <div className="startup-splash-icon"><LalaMark /></div>
+                <div className="startup-splash-echo" style={{ animationDelay: echoDelay }}><LalaMark /></div>
+                <div className="startup-splash-icon" style={{ animationDelay: iconDelay }}><LalaMark /></div>
             </div>
         </div>
     );

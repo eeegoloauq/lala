@@ -62,22 +62,61 @@ function getValidatedWindowState() {
 }
 
 let showTimer = null;
+let splashWindow = null;
+
+function createSplashWindow() {
+    if (splashWindow && !splashWindow.isDestroyed()) return;
+    splashWindow = new BrowserWindow({
+        width: 240,
+        height: 240,
+        frame: false,
+        resizable: false,
+        movable: false,
+        minimizable: false,
+        maximizable: false,
+        skipTaskbar: true,
+        show: false,
+        backgroundColor: '#1e2024',
+        icon: getInitialWindowIcon(),
+        webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+        },
+    });
+    splashWindow.once('ready-to-show', () => {
+        if (splashWindow && !splashWindow.isDestroyed()) splashWindow.show();
+    });
+    splashWindow.on('closed', () => { splashWindow = null; });
+    splashWindow.loadFile('splash.html').catch(() => {});
+}
+
+function closeSplashWindow() {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.destroy();
+    }
+    splashWindow = null;
+}
 
 function showWindow() {
     clearTimeout(showTimer);
+    closeSplashWindow();
     const win = state.mainWindow;
     if (win && !win.isDestroyed()) win.show();
 }
 
 /**
- * Loads the server the user picked and trusts its origin. Keeps the window visible so the
- * splash transitions straight into the server page instead of disappearing and blinking back.
- * A failed load navigates back to the connection page with the error.
+ * Loads the server the user picked and trusts its origin. When the main window is still
+ * hidden (auto-connect on launch), shows a small local splash window with the rotating icon
+ * until the remote page finishes loading, avoiding any reset or empty flash.
  */
 function loadServer(url) {
     const win = state.mainWindow;
     if (!win || win.isDestroyed()) return;
     state.trustedOrigin = new URL(url).origin;
+    if (!win.isVisible()) {
+        createSplashWindow();
+    }
     clearTimeout(showTimer);
     showTimer = setTimeout(showWindow, 15_000);
     // A failure arrives as did-fail-load.
@@ -237,6 +276,7 @@ function createWindow() {
     });
 
     mainWindow.on('closed', () => {
+        closeSplashWindow();
         state.mainWindow = null;
     });
 

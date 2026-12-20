@@ -9,6 +9,7 @@ files:
   - main/**/*
   - preload.js
   - index.html
+  - splash.html
   - connection.js
   - strings.js
   # All of Lala's text lives in the web app's locale files; the app reads their desktop section.
@@ -38,6 +39,8 @@ linux:
 
 rpm:
   afterRemove: scripts/afterRemove.sh
+  fpm:
+    - "build/app.lala.desktop.metainfo.xml=/usr/share/metainfo/app.lala.desktop.metainfo.xml"
 
 win:
   icon: build/icons-win
