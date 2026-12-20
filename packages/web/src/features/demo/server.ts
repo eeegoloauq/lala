@@ -95,8 +95,10 @@ function room(name: string, people: Person[], extra: Partial<DemoRoom> = {}): De
 }
 
 // Seeded rooms keep fixed IDs, so a demo link like /room/lounge survives the reset on reload.
+// Chill stays empty so visitors can test their own mic, camera and screen alone.
 const rooms: DemoRoom[] = [
     room('Lounge', [...CROWD.slice(0, 3), RADIO], { id: 'lounge', permanent: true, muted: new Set([CROWD[2].identity]), sharing: new Set([CROWD[1].identity]) }),
+    room('Chill', [], { id: 'chill', permanent: true }),
     room('Gaming', CROWD.slice(3, 5), { id: 'gaming', deafened: new Set([CROWD[4].identity]) }),
     room(`Locked · ${DEMO_PASSWORD}`, CROWD.slice(5, 6), { id: 'locked' }),
 ];
@@ -123,19 +125,33 @@ const MIN = 60_000;
 const demoStart = Date.now();
 const PROFILES = new Map<string, PresenceProfile>([
     [CROWD[0].identity, {
-        about: 'Sound person. Ask me about microphones.', timeZone: 'Europe/Lisbon', device: 'desktop',
+        about: 'Sound person. Ask me about microphones, not cables.', timeZone: 'Europe/Lisbon', device: 'desktop',
         activity: { kind: 'listening', title: 'Night Drive', artist: 'Coastal Lines', album: 'Harbor Lights', player: 'Legato', image: DEMO_COVER, durationMs: 232_000, positionMs: 70_000, positionAt: demoStart },
     }],
     [CROWD[1].identity, {
-        about: 'Streaming most evenings.', timeZone: 'America/New_York', device: 'desktop',
+        about: 'Streaming most evenings. The projector is packed.', timeZone: 'America/New_York', device: 'desktop',
         activity: { kind: 'playing', name: 'Hollow Depths', startedAt: demoStart - 80 * MIN, image: DEMO_GAME },
     }],
-    [CROWD[4].identity, { timeZone: 'Africa/Accra', device: 'desktop', activity: { kind: 'playing', name: 'Orbital Freight', startedAt: demoStart - 12 * MIN, image: DEMO_GAME_2 } }],
+    [CROWD[2].identity, {
+        about: 'Makes lo-fi loops and blames the cat for mic noise.', timeZone: 'Europe/Tallinn', device: 'desktop',
+    }],
+    [CROWD[3].identity, {
+        about: 'RNNoise deleted my keyboard and my dog. 10/10.', timeZone: 'Europe/Madrid', device: 'desktop',
+    }],
+    [CROWD[4].identity, {
+        about: 'Hauling virtual turnips across the outer rim.', timeZone: 'Africa/Accra', device: 'desktop',
+        activity: { kind: 'playing', name: 'Orbital Freight', startedAt: demoStart - 12 * MIN, image: DEMO_GAME_2 },
+    }],
+    [CROWD[5].identity, {
+        about: 'Movie night curator. Votes are totally unbiased.', timeZone: 'Europe/Warsaw', device: 'web',
+    }],
     [LOBBY[0].identity, {
-        timeZone: 'Europe/Berlin', device: 'desktop',
+        about: 'Definitely not a duck wearing headphones.', timeZone: 'Europe/Berlin', device: 'desktop',
         activity: { kind: 'listening', title: 'Paper Suns', artist: 'Mono Garden', album: 'Low Tide', player: 'Spotify', image: DEMO_COVER_2, url: 'https://open.spotify.com/search/Paper%20Suns', durationMs: 198_000, positionMs: 15_000, positionAt: demoStart },
     }],
-    [LOBBY[1].identity, { about: 'Usually around after 6.', timeZone: 'America/Los_Angeles', device: 'web' }],
+    [LOBBY[1].identity, { about: 'Around after 6. Do not feed after midnight.', timeZone: 'America/Los_Angeles', device: 'web' }],
+    [AWAY[0].identity, { about: 'In a hot spring. Back never.', timeZone: 'Asia/Tokyo' }],
+    [AWAY[1].identity, { about: 'Left a scarf in Lounge.', timeZone: 'Europe/London' }],
 ]);
 // The visitor's own: what Settings sends (about, time zone, device), and a song, since a
 // browser can't detect one, so the card shows what the desktop app would.
@@ -167,7 +183,7 @@ function presenceActivity() {
 
 const serverBans: ServerBan[] = [{ identity: person('Spammer').identity, name: 'Spammer' }];
 // Derived in the background like a real client would; the locked room is ready long before anyone reaches it.
-const lockedRoom = rooms[2];
+const lockedRoom = rooms.find(r => r.id === 'locked')!;
 const lockedKeys = (async () => {
     lockedRoom.salt = btoa(randomId());
     lockedRoom.key = (await deriveRoomKeys(DEMO_PASSWORD, lockedRoom.salt)).authKey;
@@ -314,7 +330,7 @@ function startActivity() {
         const who = others[Math.floor(Math.random() * others.length)];
         const roll = Math.random();
         if (roll < 0.35) {
-            const to = rooms.filter(r => r !== from && !r.salt && r.people.length < (r.maxParticipants || MAX_CROWD));
+            const to = rooms.filter(r => r !== from && !r.salt && r.id !== 'chill' && r.people.length < (r.maxParticipants || MAX_CROWD));
             const target = (mine && to.includes(mine) && Math.random() < 0.5 ? mine : undefined) ?? pick(to);
             if (!target || from.bans.some(b => b.identity === who.identity)) return;
             removePerson(from, who.identity);
@@ -329,7 +345,7 @@ function startActivity() {
             from.sharing.add(who.identity);
         }
         changed();
-    }, 7000);
+    }, 14000);
 }
 
 type Body = Record<string, unknown>;

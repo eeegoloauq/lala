@@ -1,89 +1,95 @@
 /**
- * Pictures for the demo's bots: one friendly robot each, with something that says what it
- * does. The demo has no server to serve avatars from, so server.ts registers these with
- * `avatarUrl` (lib/avatarUtils.ts); people keep their initials.
+ * Pictures for the demo build (`npm run build:demo`). People and Radio use bundled 16-bit
+ * pixel-art WebPs (same-origin, stripped from regular builds by Vite's `demoOnly` plugin);
+ * Dice and Night Drive use matching crisp pixel-grid SVGs.
  */
+import bruno from './assets/bruno.webp';
+import clara from './assets/clara.webp';
+import coverPaperSuns from './assets/cover-paper-suns.webp';
+import gameHollowDepths from './assets/game-hollow-depths.webp';
+import gameOrbitalFreight from './assets/game-orbital-freight.webp';
+import ines from './assets/ines.webp';
+import kofi from './assets/kofi.webp';
+import lena from './assets/lena.webp';
+import mira from './assets/mira.webp';
+import pia from './assets/pia.webp';
+import radio from './assets/radio.webp';
+import sasha from './assets/sasha.webp';
+import theo from './assets/theo.webp';
+import zoe from './assets/zoe.webp';
 
-/** The shared robot: antenna, a round head, eyes with a shine, cheeks and a smile. */
-const face = (head: string, eyes = '#2b2d42') => `
-<line x1="32" y1="9" x2="32" y2="17" stroke="${head}" stroke-width="3" stroke-linecap="round"/>
-<circle cx="32" cy="8" r="3.5" fill="#ffd166"/>
-<rect x="13" y="17" width="38" height="33" rx="14" fill="${head}"/>
-<rect x="18" y="23" width="28" height="20" rx="9" fill="#fff"/>
-<circle cx="26" cy="32" r="3.6" fill="${eyes}"/><circle cx="38" cy="32" r="3.6" fill="${eyes}"/>
-<circle cx="27.3" cy="30.6" r="1.2" fill="#fff"/><circle cx="39.3" cy="30.6" r="1.2" fill="#fff"/>
-<circle cx="21.5" cy="38" r="2.2" fill="#ff8fab" opacity=".8"/><circle cx="42.5" cy="38" r="2.2" fill="#ff8fab" opacity=".8"/>
-<path d="M28 38.5q4 3.5 8 0" stroke="${eyes}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
-
-const BOTS: Record<string, { bg: string; head: string; extra: string }> = {
-    // Radio: headphones and a note.
-    'bot-radio': {
-        bg: '#ffd6a5', head: '#f4845f',
-        extra: '<path d="M11 34v-4a21 21 0 0142 0v4" stroke="#3d405b" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="7" y="31" width="8" height="12" rx="4" fill="#3d405b"/><rect x="49" y="31" width="8" height="12" rx="4" fill="#3d405b"/><path d="M46 50v-7l6-2v7" stroke="#3d405b" stroke-width="2" fill="none"/><circle cx="44.5" cy="50.5" r="2.2" fill="#3d405b"/><circle cx="50.5" cy="48.5" r="2.2" fill="#3d405b"/>',
-    },
-    // Minutes: round glasses and a notepad.
-    'bot-minutes': {
-        bg: '#bde0fe', head: '#5e8bdb',
-        extra: '<circle cx="26" cy="32" r="6" stroke="#2b2d42" stroke-width="1.8" fill="none"/><circle cx="38" cy="32" r="6" stroke="#2b2d42" stroke-width="1.8" fill="none"/><path d="M32 32h0" stroke="#2b2d42" stroke-width="1.8"/><rect x="39" y="41" width="12" height="13" rx="2.5" fill="#fff" stroke="#2b2d42" stroke-width="1.5"/><path d="M42 45.5h6M42 49.5h4.5" stroke="#5e8bdb" stroke-width="1.6" stroke-linecap="round"/>',
-    },
-    // Scribe: a pencil behind the ear.
-    'bot-scribe': {
-        bg: '#caffbf', head: '#2a9d8f',
-        extra: '<g transform="rotate(-35 50 20)"><rect x="46" y="10" width="6" height="22" rx="1.5" fill="#ffb703"/><path d="M46 32l3 6 3-6z" fill="#f4d6a0"/><path d="M48.2 36.5l.8 1.5.8-1.5z" fill="#2b2d42"/><rect x="46" y="8" width="6" height="4" rx="1.5" fill="#ff8fab"/></g>',
-    },
-    // Dice: a die in hand and a party hat.
-    'bot-dice': {
-        bg: '#e2c6ff', head: '#9b5de5',
-        extra: '<path d="M22 17l10-13 10 13z" fill="#ffd166"/><circle cx="32" cy="4" r="2.5" fill="#ff8fab"/><rect x="40" y="40" width="13" height="13" rx="3" fill="#fff" stroke="#2b2d42" stroke-width="1.5"/><g fill="#9b5de5"><circle cx="43.5" cy="43.5" r="1.5"/><circle cx="49.5" cy="49.5" r="1.5"/><circle cx="46.5" cy="46.5" r="1.5"/></g>',
-    },
-    // Quiz: a question mark over its head.
-    'bot-quiz': {
-        bg: '#fdffb6', head: '#f9a03f',
-        extra: '<path d="M15.5 6.5a4.5 4.5 0 119 0c0 2.8-4.5 3.2-4.5 6" stroke="#3d405b" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="20" cy="16" r="1.7" fill="#3d405b"/>',
-    },
+const PEOPLE_AVATARS: Record<string, string> = {
+    mira,
+    theo,
+    sasha,
+    ines,
+    kofi,
+    lena,
+    pia,
+    zoe,
+    bruno,
+    clara,
 };
 
-const cache = new Map<string, string>();
+function svgUrl(size: number, body: string): string {
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${body}</svg>`)}`;
+}
+
+// Dice bot: crisp pixel-art wizard robot holding a glowing purple d20 die.
+const DICE_AVATAR = svgUrl(
+    16,
+    '<rect width="16" height="16" fill="#4b3f72"/>' +
+    '<rect y="11" width="16" height="5" fill="#3a2f5e"/>' +
+    '<rect x="7" y="1" width="2" height="1" fill="#ffd166"/>' +
+    '<rect x="6" y="2" width="4" height="1" fill="#7c5ce6"/>' +
+    '<rect x="5" y="3" width="6" height="1" fill="#6b4cd4"/>' +
+    '<rect x="4" y="4" width="8" height="1" fill="#593bb8"/>' +
+    '<rect x="7" y="3" width="1" height="1" fill="#ffd166"/>' +
+    '<rect x="3" y="5" width="10" height="7" fill="#231f33"/>' +
+    '<rect x="4" y="6" width="8" height="5" fill="#e8e3f5"/>' +
+    '<rect x="5" y="7" width="6" height="3" fill="#231f33"/>' +
+    '<rect x="6" y="8" width="1" height="1" fill="#c792ea"/>' +
+    '<rect x="9" y="8" width="1" height="1" fill="#c792ea"/>' +
+    '<rect x="7" y="9" width="2" height="1" fill="#ffd166"/>' +
+    '<rect x="5" y="12" width="6" height="4" fill="#c8c0e0"/>' +
+    '<rect x="11" y="9" width="4" height="4" fill="#231f33"/>' +
+    '<rect x="12" y="10" width="2" height="2" fill="#b388ff"/>' +
+    '<rect x="12" y="10" width="1" height="1" fill="#e5d4ff"/>' +
+    '<rect x="2" y="8" width="1" height="2" fill="#c8c0e0"/>'
+);
+
+// Night Drive cover: crisp pixel-art synthwave sunset over dark water.
+export const DEMO_COVER = svgUrl(
+    16,
+    '<rect width="16" height="4" fill="#2b1b4d"/>' +
+    '<rect y="4" width="16" height="3" fill="#4f2c6f"/>' +
+    '<rect y="7" width="16" height="2" fill="#8b3d79"/>' +
+    '<rect y="9" width="16" height="1" fill="#d95f76"/>' +
+    '<rect y="10" width="16" height="6" fill="#18223d"/>' +
+    '<rect x="6" y="6" width="4" height="1" fill="#ffcf70"/>' +
+    '<rect x="5" y="7" width="6" height="2" fill="#ff9f68"/>' +
+    '<rect x="6" y="9" width="4" height="1" fill="#ff6f7d"/>' +
+    '<rect x="2" y="2" width="1" height="1" fill="#fff2cc"/>' +
+    '<rect x="12" y="1" width="1" height="1" fill="#fff2cc"/>' +
+    '<rect x="13" y="3" width="1" height="1" fill="#ffe599"/>' +
+    '<rect x="6" y="11" width="4" height="1" fill="#ff8fa3"/>' +
+    '<rect x="5" y="13" width="6" height="1" fill="#d95f76"/>' +
+    '<rect x="7" y="14" width="2" height="1" fill="#ffcf70"/>' +
+    '<rect x="0" y="9" width="4" height="2" fill="#14182b"/>' +
+    '<rect x="12" y="8" width="4" height="3" fill="#14182b"/>' +
+    '<rect x="1" y="12" width="2" height="1" fill="#ffbe55"/>' +
+    '<rect x="1" y="13" width="3" height="1" fill="#ff9f68" opacity="0.6"/>'
+);
+
+export const DEMO_COVER_2 = coverPaperSuns;
+export const DEMO_GAME = gameHollowDepths;
+export const DEMO_GAME_2 = gameOrbitalFreight;
 
 export function demoAvatar(identity: string): string | undefined {
     // Lala posts the release notes in #announcements, under the app's own icon.
     if (identity === 'bot-lala') return `${import.meta.env.BASE_URL}icons/icon-maskable.svg`;
-    const bot = BOTS[identity];
-    if (!bot) return demoPhoto(identity);
-    let url = cache.get(identity);
-    if (!url) {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bot.bg}"/>${face(bot.head)}${bot.extra}</svg>`;
-        url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-        cache.set(identity, url);
-    }
-    return url;
-}
-
-/** Photo-like pictures for a few demo people, so the profile banner has colors to take. */
-const PHOTOS: Record<string, string> = {
-    // A sunset over water.
-    mira: '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7e5f"/><stop offset=".55" stop-color="#feb47b"/><stop offset=".56" stop-color="#3a6073"/><stop offset="1" stop-color="#16222a"/></linearGradient></defs><rect width="64" height="64" fill="url(#s)"/><circle cx="32" cy="35" r="9" fill="#ffd27f"/><rect y="35" width="64" height="29" fill="#2c4a5a" opacity=".85"/>',
-    // A forest under fog.
-    theo: '<rect width="64" height="64" fill="#a8c3b5"/><path d="M0 46l10-18 8 12 9-20 10 18 9-14 18 26v14H0z" fill="#3e6b57"/><path d="M0 54l14-12 12 8 14-10 24 14v10H0z" fill="#1f3d33"/>',
-    // A neon city at night.
-    pia: '<rect width="64" height="64" fill="#1a1035"/><circle cx="46" cy="16" r="7" fill="#f72585" opacity=".8"/><path d="M4 64V34h10v30M18 64V22h12v42M34 64V30h9v34M47 64V38h12v26" fill="#4361ee"/><path d="M20 28h3M25 34h3M20 40h3M37 36h3M50 44h3" stroke="#4cc9f0" stroke-width="2"/>',
-};
-
-/** An album cover and a game icon for the demo's activities. */
-export const DEMO_COVER = svgUrl('<defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5f2c82"/><stop offset="1" stop-color="#49a09d"/></linearGradient></defs><rect width="64" height="64" fill="url(#c)"/><circle cx="32" cy="32" r="16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><circle cx="32" cy="32" r="4" fill="#fff" fill-opacity=".8"/>');
-export const DEMO_COVER_2 = svgUrl('<rect width="64" height="64" fill="#f4d35e"/><path d="M0 44q16-14 32 0t32 0v20H0z" fill="#ee964b"/><path d="M0 52q16-10 32 0t32 0v12H0z" fill="#0d3b66"/>');
-export const DEMO_GAME = svgUrl('<rect width="64" height="64" rx="12" fill="#0b132b"/><path d="M14 46l18-30 18 30z" fill="none" stroke="#5bc0be" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="36" r="4" fill="#f4a259"/>');
-export const DEMO_GAME_2 = svgUrl('<rect width="64" height="64" rx="12" fill="#3d1308"/><circle cx="32" cy="32" r="14" fill="#f9a03f"/><circle cx="32" cy="32" r="22" fill="none" stroke="#f9a03f" stroke-width="2" stroke-dasharray="4 5"/>');
-
-function svgUrl(body: string): string {
-    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}`;
-}
-
-export function demoPhoto(identity: string): string | undefined {
+    if (identity === 'bot-radio') return radio;
+    if (identity === 'bot-dice') return DICE_AVATAR;
     const name = /^demo-([a-z]+)-/.exec(identity)?.[1];
-    const body = name && PHOTOS[name];
-    if (!body) return undefined;
-    let url = cache.get(identity);
-    if (!url) cache.set(identity, url = svgUrl(body));
-    return url;
+    return name ? PEOPLE_AVATARS[name] : undefined;
 }
