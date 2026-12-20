@@ -553,6 +553,8 @@
     "removeBot": "Remove",
     "inRoom": "In {{room}}",
     "editProfile": "Edit profile",
+    "copyId": "Copy user ID",
+    "copiedId": "Copied!",
     "aboutMe": "About me",
     "playing": "Playing",
     "listening": "Listening",

@@ -1,16 +1,242 @@
-.status-menu {
-    --status-ring: var(--bg-secondary);
-    width: calc(var(--sidebar-width) - 16px);
-    max-width: calc(100vw - 16px);
+/* Self-profile popover above the sidebar footer, with a hover/click status submenu. */
+.self-card {
+    position: fixed;
+    z-index: var(--z-popover);
+    width: 272px;
+    max-width: calc(100vw - 12px);
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-primary);
+    animation: self-card-in 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: bottom left;
 }
 
-.status-menu-item {
-    align-items: center;
+@keyframes self-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .self-card {
+        animation: none;
+    }
+}
+
+.self-card-cover {
+    height: 68px;
+    border-radius: calc(var(--border-radius-lg) - 1px) calc(var(--border-radius-lg) - 1px) 0 0;
+}
+
+.self-card-body {
+    padding: 0 14px 14px;
+    display: flex;
+    flex-direction: column;
     gap: 10px;
 }
 
-.status-menu-item:hover {
+.self-card-avatar {
+    --status-ring: var(--bg-sidebar);
+    position: relative;
+    z-index: 1;
+    margin-top: -30px;
+    align-self: flex-start;
+}
+
+.self-card-avatar .p-avatar-circle {
+    box-shadow: 0 0 0 4px var(--bg-sidebar);
+}
+
+.self-card-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.self-card-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.self-card-id {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.self-card-group {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.self-card-status-wrap {
+    position: relative;
+}
+
+.self-card-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.self-card-row:hover,
+.self-card-row.open {
+    background: var(--bg-hover);
+}
+
+.self-card-row-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.self-card-row-icon.copied {
+    color: var(--color-success);
+}
+
+.self-card-row-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.self-card-chevron {
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.self-card-divider {
+    height: 1px;
+    margin: 2px 8px;
+    background: var(--border-color);
+}
+
+.self-card-edit {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border: none;
+    border-radius: var(--border-radius);
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.self-card-edit:hover {
+    background: var(--accent-hover);
+}
+
+/* Status submenu popping out to the right of the card */
+.status-submenu {
+    position: absolute;
+    left: calc(100% + 10px);
+    bottom: -44px;
+    width: 228px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 6px;
+    z-index: 2;
+    animation: status-sub-in 110ms ease-out;
+}
+
+/* Invisible hover bridge so the pointer can cross the gap into the submenu */
+.status-submenu::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -14px;
+    width: 14px;
+}
+
+@keyframes status-sub-in {
+    from {
+        opacity: 0;
+        transform: translateX(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.status-submenu-inline {
+    padding: 2px 0 4px 12px;
+}
+
+.status-submenu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.status-submenu-item {
+    --status-ring: var(--bg-sidebar);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.status-submenu-item:hover,
+.status-submenu-item.active {
     --status-ring: var(--bg-hover);
+    background: var(--bg-hover);
 }
 
 .status-menu-text {
@@ -20,12 +246,7 @@
 }
 
 .status-menu-hint {
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--text-muted);
-}
-
-@media (max-width: 640px) {
-    .status-menu-item {
-        padding-block: 8px;
-    }
+    line-height: 1.25;
 }

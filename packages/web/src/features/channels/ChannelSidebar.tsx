@@ -432,10 +432,14 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 {presenceStatus && onPresenceStatusChange ? (
                     <button
                         className="sidebar-footer-avatar sidebar-status-btn"
-                        onClick={(e) => setStatusMenu(statusMenu ? null : e.currentTarget.getBoundingClientRect())}
+                        onClick={(e) => {
+                            const rect = e.currentTarget.closest('.sidebar-footer')?.getBoundingClientRect()
+                                ?? e.currentTarget.getBoundingClientRect();
+                            setStatusMenu(statusMenu ? null : rect);
+                        }}
                         title={t('status.change')}
                         aria-label={t('status.change')}
-                        aria-haspopup="menu"
+                        aria-haspopup="dialog"
                     >
                         <WithStatus status={myStatus}>
                             <Avatar name={displayName || '?'} identity={identity} size={32} avatarUrl={myAvatarUrl ?? undefined} />
@@ -471,7 +475,16 @@ export const ChannelSidebar = memo(function ChannelSidebar({
             </div>
 
             {statusMenu && presenceStatus && onPresenceStatusChange && (
-                <StatusMenu current={presenceStatus} anchor={statusMenu} onPick={onPresenceStatusChange} onClose={closeStatusMenu} />
+                <StatusMenu
+                    identity={identity}
+                    displayName={displayName || t('sidebar.anonymous')}
+                    avatarUrl={myAvatarUrl ?? undefined}
+                    current={presenceStatus}
+                    anchor={statusMenu}
+                    onPick={onPresenceStatusChange}
+                    onEditProfile={onOpenSettings}
+                    onClose={closeStatusMenu}
+                />
             )}
 
             {showCreateModal && (

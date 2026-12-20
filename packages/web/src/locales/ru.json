@@ -565,6 +565,8 @@
     "removeBot": "Убрать",
     "inRoom": "В комнате {{room}}",
     "editProfile": "Изменить профиль",
+    "copyId": "Скопировать ID",
+    "copiedId": "Скопировано!",
     "aboutMe": "Обо мне",
     "playing": "Играет",
     "listening": "Слушает",

@@ -1,64 +1,109 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { PresenceChoice } from '../../lib/types';
 import { useDismiss } from '../../hooks/useDismiss';
-import { StatusDot } from '../../ui/StatusDot';
-import { CheckIcon } from '../room/icons/Icons';
+import { avatarColorForIdentity } from '../../lib/avatarUtils';
+import { useImagePalette } from '../../lib/imagePalette';
+import { useMyStatus } from '../../lib/presence';
+import { StatusDot, WithStatus } from '../../ui/StatusDot';
+import { Avatar } from '../room/VideoGrid/Avatar';
+import { CheckIcon, EditIcon } from '../room/icons/Icons';
 import { PRESENCE_CHOICES } from '../settings/types';
-import '../room/VideoGrid/participant-context-menu.css';
+import '../profile/profile-card.css';
 import './status-menu.css';
 
 interface StatusMenuProps {
+    identity: string;
+    displayName: string;
+    avatarUrl?: string;
     current: PresenceChoice;
-    /** The element it opens from; the menu sits above it, or below when there is no room. */
+    /** The sidebar footer rect; the card sits flush above it on the left. */
     anchor: DOMRect;
     onPick: (status: PresenceChoice) => void;
+    onEditProfile: () => void;
     onClose: () => void;
 }
 
-const GAP = 8;
+const GAP = 6;
+const SUBMENU_WIDTH = 228;
 
-/** Picks the status others see, from the avatar in the room list's footer. */
-export function StatusMenu({ current, anchor, onPick, onClose }: StatusMenuProps) {
+function IdCardIcon() {
+    return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="9" cy="11" r="2" />
+            <path d="M6.5 16c.5-1.4 1.5-2 2.5-2s2 .6 2.5 2" />
+            <line x1="15" y1="10" x2="18.5" y2="10" />
+            <line x1="15" y1="14" x2="18.5" y2="14" />
+        </svg>
+    );
+}
+
+function ChevronRightIcon() {
+    return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+        </svg>
+    );
+}
+
+/**
+ * Self-profile popover anchored above the sidebar footer: avatar + palette banner,
+ * current status row with a hover/click submenu to the right, Copy User ID, and Edit Profile.
+ */
+export function StatusMenu({ identity, displayName, avatarUrl, current, anchor, onPick, onEditProfile, onClose }: StatusMenuProps) {
     const { t } = useTranslation();
     const ref = useRef<HTMLDivElement>(null);
-    const [pos, setPos] = useState({ left: anchor.left, top: anchor.top });
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const [statusOpen, setStatusOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const myStatus = useMyStatus();
+    const color = avatarColorForIdentity(identity);
+    const palette = useImagePalette(avatarUrl);
     useDismiss(ref, onClose);
 
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const place = () => {
-            const { width, height } = el.getBoundingClientRect();
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            const left = Math.max(GAP, Math.min(anchor.left - 4, vw - width - GAP));
-            // Above the avatar by default; below it if the top edge would be cut off.
-            const above = anchor.top - height - GAP;
-            const top = above >= GAP ? above : Math.min(anchor.bottom + GAP, vh - height - GAP);
-            const next = { left, top: Math.max(GAP, Math.min(top, vh - height - GAP)) };
-            setPos(prev => (prev.left === next.left && prev.top === next.top ? prev : next));
-        };
-        place();
-        const observer = new ResizeObserver(place);
-        observer.observe(el);
-        window.addEventListener('resize', place);
-        return () => {
-            observer.disconnect();
-            window.removeEventListener('resize', place);
-        };
-    }, [anchor.left, anchor.top, anchor.bottom]);
+    useEffect(() => () => {
+        clearTimeout(closeTimer.current);
+        clearTimeout(copiedTimer.current);
+    }, []);
 
-    return createPortal(
-        <div className="ctx-menu status-menu" ref={ref} role="menu" style={{ position: 'fixed', ...pos }}>
+    const left = Math.max(0, anchor.left);
+    const bottom = Math.max(GAP, window.innerHeight - anchor.top + GAP);
+    const canShowSideSubmenu = left + 276 + SUBMENU_WIDTH + 16 <= window.innerWidth;
+
+    const openSubmenu = () => {
+        clearTimeout(closeTimer.current);
+        setStatusOpen(true);
+    };
+
+    const scheduleCloseSubmenu = () => {
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => setStatusOpen(false), 140);
+    };
+
+    const copyId = async () => {
+        try {
+            await navigator.clipboard.writeText(identity);
+            setCopied(true);
+            clearTimeout(copiedTimer.current);
+            copiedTimer.current = setTimeout(() => setCopied(false), 1600);
+        } catch {
+            // Clipboard unavailable (e.g. insecure context).
+        }
+    };
+
+    const statusList = (
+        <div className="status-submenu-list" role="menu">
             {PRESENCE_CHOICES.map(status => (
                 <button
                     key={status}
-                    className="ctx-menu-item status-menu-item"
+                    type="button"
+                    className={`status-submenu-item${status === current ? ' active' : ''}`}
                     role="menuitemradio"
                     aria-checked={status === current}
-                    onClick={() => { onPick(status); onClose(); }}
+                    onClick={() => { onPick(status); setStatusOpen(false); onClose(); }}
                 >
                     <StatusDot status={status === 'invisible' ? 'offline' : status} labelled={false} />
                     <span className="status-menu-text">
@@ -70,6 +115,91 @@ export function StatusMenu({ current, anchor, onPick, onClose }: StatusMenuProps
                     {status === current && <CheckIcon size={14} strokeWidth={2.2} />}
                 </button>
             ))}
+        </div>
+    );
+
+    return createPortal(
+        <div
+            className="self-card"
+            ref={ref}
+            role="dialog"
+            aria-label={displayName}
+            style={{ left, bottom }}
+        >
+            <div
+                className={`profile-cover self-card-cover${palette ? ' profile-cover-palette' : ''}`}
+                style={(palette
+                    ? { '--profile-c1': palette[0], '--profile-c2': palette[1], '--profile-c3': palette[2] }
+                    : { '--profile-color': color }) as unknown as React.CSSProperties}
+            />
+            <div className="self-card-body">
+                <div className="self-card-avatar">
+                    <WithStatus status={myStatus}>
+                        <Avatar name={displayName || '?'} identity={identity} size={60} avatarUrl={avatarUrl} />
+                    </WithStatus>
+                </div>
+
+                <div className="self-card-identity">
+                    <div className="self-card-name">{displayName}</div>
+                    <div className="self-card-id" title={identity}>{identity.slice(0, 12)}…</div>
+                </div>
+
+                <div className="self-card-group">
+                    <div
+                        className="self-card-status-wrap"
+                        onMouseEnter={canShowSideSubmenu ? openSubmenu : undefined}
+                        onMouseLeave={canShowSideSubmenu ? scheduleCloseSubmenu : undefined}
+                    >
+                        <button
+                            type="button"
+                            className={`self-card-row${statusOpen ? ' open' : ''}`}
+                            aria-haspopup="menu"
+                            aria-expanded={statusOpen}
+                            onClick={() => setStatusOpen(v => (canShowSideSubmenu ? true : !v))}
+                        >
+                            <StatusDot status={current === 'invisible' ? 'offline' : current} labelled={false} />
+                            <span className="self-card-row-label">{t(`status.${current}`)}</span>
+                            <span className="self-card-chevron"><ChevronRightIcon /></span>
+                        </button>
+
+                        {statusOpen && canShowSideSubmenu && (
+                            <div
+                                className="status-submenu"
+                                onMouseEnter={openSubmenu}
+                                onMouseLeave={scheduleCloseSubmenu}
+                            >
+                                {statusList}
+                            </div>
+                        )}
+                    </div>
+
+                    {statusOpen && !canShowSideSubmenu && (
+                        <div className="status-submenu-inline">
+                            {statusList}
+                        </div>
+                    )}
+
+                    <div className="self-card-divider" />
+
+                    <button type="button" className="self-card-row" onClick={copyId}>
+                        <span className={`self-card-row-icon${copied ? ' copied' : ''}`}>
+                            {copied ? <CheckIcon size={16} strokeWidth={2.2} /> : <IdCardIcon />}
+                        </span>
+                        <span className="self-card-row-label">
+                            {copied ? t('profile.copiedId') : t('profile.copyId')}
+                        </span>
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    className="self-card-edit"
+                    onClick={() => { onClose(); onEditProfile(); }}
+                >
+                    <EditIcon size={15} strokeWidth={2} />
+                    <span>{t('profile.editProfile')}</span>
+                </button>
+            </div>
         </div>,
         document.body,
     );
