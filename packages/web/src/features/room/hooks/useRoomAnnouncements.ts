@@ -106,9 +106,8 @@ export function useRoomAnnouncements(
             if (kickedRef.current.delete(p.identity)) return;
             announce(t('system.left', { name: p.name || p.identity }), `leave-${p.identity}`);
         };
-        const onOwnLeave = () => {
-            if (settings.soundJoinLeave) playLeaveSound();
-        };
+        // Your own leave sound is played once by RoomView's handleDisconnected (which also
+        // skips it for silent automatic reconnects).
         const onPublished = (pub: RemoteTrackPublication, p: RemoteParticipant) => {
             if (pub.source !== Track.Source.ScreenShare) return;
             if (settings.soundScreenShare && !deafenedRef.current) playScreenShareStartSound();
@@ -138,14 +137,12 @@ export function useRoomAnnouncements(
 
         room.on(RoomEvent.ParticipantConnected, onJoin)
             .on(RoomEvent.ParticipantDisconnected, onLeave)
-            .on(RoomEvent.Disconnected, onOwnLeave)
             .on(RoomEvent.TrackPublished, onPublished)
             .on(RoomEvent.TrackUnpublished, onUnpublished)
             .on(RoomEvent.DataReceived, onData);
         return () => {
             room.off(RoomEvent.ParticipantConnected, onJoin)
                 .off(RoomEvent.ParticipantDisconnected, onLeave)
-                .off(RoomEvent.Disconnected, onOwnLeave)
                 .off(RoomEvent.TrackPublished, onPublished)
                 .off(RoomEvent.TrackUnpublished, onUnpublished)
                 .off(RoomEvent.DataReceived, onData);

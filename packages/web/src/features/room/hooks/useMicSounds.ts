@@ -1,30 +1,35 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useLocalParticipant, useConnectionState } from '@livekit/components-react';
-import { ConnectionState } from 'livekit-client';
+import { ConnectionState, ParticipantEvent, Track } from 'livekit-client';
+import type { TrackPublication } from 'livekit-client';
 import { playMuteSound, playUnmuteSound, playTalkingWhileMutedSound } from '../../../lib/sounds';
 
 /**
- * Plays mute/unmute sounds whenever mic state changes —
- * works for button clicks, keyboard shortcuts, and deafen toggle.
+ * Plays mute/unmute sounds when the local microphone track is muted or unmuted —
+ * works for button clicks, keyboard shortcuts, push-to-talk and deafen toggle,
+ * without firing a false unmute chime on the initial join publish.
  */
 export function useMicSound(enabled: boolean) {
-    const { isMicrophoneEnabled } = useLocalParticipant();
+    const { localParticipant } = useLocalParticipant();
     const connectionState = useConnectionState();
-    const prevRef = useRef<boolean | null>(null);
 
     useEffect(() => {
-        if (connectionState !== ConnectionState.Connected) { prevRef.current = null; return; }
-        if (prevRef.current === null) {
-            prevRef.current = isMicrophoneEnabled;
-            return;
-        }
-        if (isMicrophoneEnabled !== prevRef.current) {
-            if (enabled) {
-                if (isMicrophoneEnabled) playUnmuteSound(); else playMuteSound();
-            }
-            prevRef.current = isMicrophoneEnabled;
-        }
-    }, [isMicrophoneEnabled, enabled, connectionState]);
+        if (!enabled || connectionState !== ConnectionState.Connected) return;
+        const onMuted = (pub: TrackPublication) => {
+            if (pub.source === Track.Source.Microphone) playMuteSound();
+        };
+        const onUnmuted = (pub: TrackPublication) => {
+            if (pub.source === Track.Source.Microphone) playUnmuteSound();
+        };
+        localParticipant
+            .on(ParticipantEvent.TrackMuted, onMuted)
+            .on(ParticipantEvent.TrackUnmuted, onUnmuted);
+        return () => {
+            localParticipant
+                .off(ParticipantEvent.TrackMuted, onMuted)
+                .off(ParticipantEvent.TrackUnmuted, onUnmuted);
+        };
+    }, [localParticipant, enabled, connectionState]);
 }
 
 /**

@@ -112,16 +112,16 @@ const drop = (ac: AudioContext, from: number, to: number, { at = 0, dur = 0.2, g
 /** Two soft low notes rising (D4 -> A4) — someone joined */
 export function playJoinSound() {
     play(ac => {
-        softNote(ac, 62, 0, 0.55, 0.016, 0.06, 1100, 0.16);
-        softNote(ac, 69, 0.12, 0.65, 0.018, 0.055, 1100, 0.16);
+        softNote(ac, 62, 0, 0.55, 0.016, 0.13, 1100, 0.16);
+        softNote(ac, 69, 0.12, 0.65, 0.018, 0.12, 1100, 0.16);
     });
 }
 
 /** Two soft low notes falling (A4 -> D4) — someone left */
 export function playLeaveSound() {
     play(ac => {
-        softNote(ac, 69, 0, 0.55, 0.016, 0.06, 1100, 0.16);
-        softNote(ac, 62, 0.12, 0.65, 0.018, 0.055, 1100, 0.16);
+        softNote(ac, 69, 0, 0.55, 0.016, 0.13, 1100, 0.16);
+        softNote(ac, 62, 0.12, 0.65, 0.018, 0.12, 1100, 0.16);
     });
 }
 
@@ -152,11 +152,11 @@ export function playTalkingWhileMutedSound() {
 /** Soft low three-note step rising (B3–E4–B4) — remote participant started screen share */
 export function playScreenShareStartSound() {
     play(ac => [59, 64, 71].forEach((n, i) =>
-        softNote(ac, n, i * 0.055, 0.22, 0.008, 0.06, 1150, 0.14)));
+        softNote(ac, n, i * 0.055, 0.22, 0.008, 0.095, 1150, 0.14)));
 }
 
 /** Soft low three-note step falling (B4–E4–B3) — remote participant stopped screen share */
 export function playScreenShareStopSound() {
     play(ac => [71, 64, 59].forEach((n, i) =>
-        softNote(ac, n, i * 0.055, 0.22, 0.008, 0.06, 1150, 0.14)));
+        softNote(ac, n, i * 0.055, 0.22, 0.008, 0.095, 1150, 0.14)));
 }
