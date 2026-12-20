@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -120,11 +121,23 @@ export default defineConfig(({ mode }) => ({
     // `--mode demo` builds the static demo: the API is answered in the page (src/lib/env.ts).
     plugins: [react(), mediapipeAssets(), emojiData(), demoOnly(mode), ...(mode === 'demo' ? [spaFallback(), demoReleases()] : [])],
     server: {
-        port: 3000,
+        port: Number(process.env.VITE_PORT) || 3000,
         host: '0.0.0.0',
+        https: process.env.TLS_CERT && process.env.TLS_KEY
+            ? { cert: readFileSync(process.env.TLS_CERT), key: readFileSync(process.env.TLS_KEY) }
+            : undefined,
         proxy: {
             '/api': {
-                target: 'http://localhost:3001',
+                target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3001',
+                changeOrigin: true,
+            },
+            '/rtc': {
+                target: process.env.VITE_LIVEKIT_PROXY_TARGET ?? 'http://127.0.0.1:7880',
+                ws: true,
+                changeOrigin: true,
+            },
+            '/settings': {
+                target: process.env.VITE_LIVEKIT_PROXY_TARGET ?? 'http://127.0.0.1:7880',
                 changeOrigin: true,
             },
         },

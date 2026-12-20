@@ -101,7 +101,8 @@ export const ParticipantTile = memo(function ParticipantTile({ participant, trac
 
     return (
         <ParticipantTileView
-            name={participant.name || participant.identity}
+            // Wait for LiveKit to supply the display name instead of flashing the raw identity hash.
+            name={participant.name || ''}
             identity={participant.identity}
             avatarUrl={avatarUrl}
             video={activeTrack ? <VideoTrack trackRef={activeTrack} /> : undefined}

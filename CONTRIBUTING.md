@@ -14,10 +14,23 @@ an issue before writing code. Security issues go to [SECURITY.md](SECURITY.md).
 | [`packages/web`](packages/web) | `npm ci && npm run dev` (port 3000) |
 | [`packages/desktop`](packages/desktop) | `npm ci && npm start` |
 
-The API needs Redis and LiveKit: run [`e2e/redis.sh`](e2e/redis.sh) and
-[`e2e/livekit.sh`](e2e/livekit.sh), then start it with `REDIS_URL=redis://127.0.0.1:6380`,
-`LIVEKIT_URL=ws://127.0.0.1:7880` and the keys from [`e2e/livekit-e2e.yaml`](e2e/livekit-e2e.yaml).
-API response types live in [`packages/shared`](packages/shared/index.d.ts).
+To start Redis, LiveKit, the API and the web client together behind one origin:
+
+```bash
+./scripts/dev.sh
+```
+
+It uses the pinned binaries downloaded by [`e2e/redis.sh`](e2e/redis.sh) and
+[`e2e/livekit.sh`](e2e/livekit.sh) (fetch them once, or run `cd e2e && npm run setup`).
+Vite proxies `/api`, `/rtc` and `/settings` on the same port, so testing from a phone or another
+machine on your LAN over HTTPS needs only one certificate (for example from `mkcert`):
+
+```bash
+LAN_IP=<your-lan-ip> TLS_CERT=./cert.pem TLS_KEY=./key.pem ./scripts/dev.sh
+```
+
+Set `WEB_PORT`, `API_PORT`, `REDIS_PORT`, `LIVEKIT_PORT`, `RTC_TCP_PORT` or `RTC_UDP_PORT` to
+avoid port collisions with `e2e`. API response types live in [`packages/shared`](packages/shared/index.d.ts).
 
 ## Build the images
 
