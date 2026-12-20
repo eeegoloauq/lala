@@ -25,6 +25,9 @@ const SAVED_KEY = 'lala_saved_servers';
 const LEGACY_KEY = 'lala_recent_servers';
 const MAX_SAVED = 10;
 
+// Auto-connect retry delays (initial attempt + 2 retries on transient drops).
+const AUTO_CONNECT_RETRY_DELAYS = [700, 1500];
+
 const form = document.getElementById('connectForm');
 const input = document.getElementById('urlInput');
 const errorMsg = document.getElementById('errorMsg');
@@ -32,6 +35,7 @@ if (loadError) errorMsg.textContent = loadError;
 const connectBtn = document.getElementById('connectBtn');
 const serversSection = document.getElementById('serversSection');
 const serverList = document.getElementById('serverList');
+const autoConnectToggle = document.getElementById('autoConnectToggle');
 const versionInfo = document.getElementById('versionInfo');
 const mainLogo = document.getElementById('mainLogo');
 
@@ -94,8 +98,14 @@ function updateServerLabel(url, label) {
     }
 }
 
+function serverInitial(server) {
+    const source = (server.label || server.url || '?').trim();
+    return source.charAt(0) || '?';
+}
+
 // ─── Health check (via IPC to bypass CORS) ─────────────
 const pingCache = new Map(); // url → { ms: number|null, time: number }
+const pingInFlight = new Map(); // url → Promise<number|null>
 const PING_CACHE_TTL = 15000; // 15s
 
 async function pingServer(url, useCache = false) {
@@ -103,14 +113,27 @@ async function pingServer(url, useCache = false) {
         const cached = pingCache.get(url);
         if (cached && Date.now() - cached.time < PING_CACHE_TTL) return cached.ms;
     }
-    try {
-        const ms = await window.electronAPI.pingServer(url);
-        pingCache.set(url, { ms, time: Date.now() });
-        return ms;
-    } catch {
-        pingCache.set(url, { ms: null, time: Date.now() });
-        return null;
-    }
+    const existing = pingInFlight.get(url);
+    if (existing) return existing;
+
+    const promise = window.electronAPI.pingServer(url)
+        .then((ms) => {
+            pingCache.set(url, { ms, time: Date.now() });
+            return ms;
+        })
+        .catch(() => {
+            pingCache.set(url, { ms: null, time: Date.now() });
+            return null;
+        })
+        .finally(() => {
+            pingInFlight.delete(url);
+        });
+    pingInFlight.set(url, promise);
+    return promise;
+}
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function connectTo(url) {
@@ -164,23 +187,31 @@ function startEditLabel(url, labelEl) {
     });
 }
 
-function renderServers() {
+function renderServers(options = {}) {
+    const { skipPing = false } = options;
     const servers = getSavedServers();
     const divider = document.getElementById('addServerDivider');
 
     if (servers.length === 0) {
         serversSection.style.display = 'none';
         divider.style.display = 'none';
+        autoConnectToggle.style.display = 'none';
         return;
     }
 
     serversSection.style.display = 'block';
     divider.style.display = 'flex';
+    autoConnectToggle.style.display = 'flex';
     serverList.innerHTML = '';
 
     servers.forEach(server => {
         const card = document.createElement('div');
         card.className = 'server-card';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'server-card-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = serverInitial(server);
 
         const info = document.createElement('div');
         info.className = 'server-card-info';
@@ -210,15 +241,17 @@ function renderServers() {
         status.appendChild(pingLabel);
         status.appendChild(dot);
 
-        // Async ping (cached to avoid re-fetching on every render)
-        pingServer(server.url, true).then(ms => {
-            if (ms !== null) {
-                dot.className = 'server-card-dot server-card-dot--online';
-                pingLabel.textContent = ms + ' ms';
-            } else {
-                dot.className = 'server-card-dot server-card-dot--offline';
-            }
-        });
+        // Only ping cards when the connection screen is actually shown.
+        if (!skipPing) {
+            pingServer(server.url, true).then(ms => {
+                if (ms !== null) {
+                    dot.className = 'server-card-dot server-card-dot--online';
+                    pingLabel.textContent = ms + ' ms';
+                } else {
+                    dot.className = 'server-card-dot server-card-dot--offline';
+                }
+            });
+        }
 
         const actions = document.createElement('div');
         actions.className = 'server-card-actions';
@@ -248,6 +281,7 @@ function renderServers() {
         actions.appendChild(editBtn);
         actions.appendChild(removeBtn);
 
+        card.appendChild(avatar);
         card.appendChild(info);
         card.appendChild(status);
         card.appendChild(actions);
@@ -289,13 +323,15 @@ let autoConnecting = false;
 let autoConnectCancelled = false;
 const AUTO_CONNECT_KEY = 'lala_no_auto_connect';
 
-// Renders the "Connecting to <host>..." status via DOM construction instead
-// of innerHTML — host comes from the server URL, so this avoids ever
-// interpreting it (or the translated template) as HTML.
-function renderConnectingTo(host) {
+// Renders a translated status template with {{host}}, {{attempt}}, {{total}} via DOM
+// construction instead of innerHTML so host is never interpreted as HTML.
+function renderSplashTemplate(key, vars) {
     const el = document.getElementById('splashStatus');
     el.textContent = '';
-    const template = t('connectingTo');
+    let template = t(key);
+    for (const [name, value] of Object.entries(vars)) {
+        if (name !== 'host') template = template.replace(`{{${name}}}`, String(value));
+    }
     const PLACEHOLDER = '{{host}}';
     const idx = template.indexOf(PLACEHOLDER);
     if (idx === -1) {
@@ -304,44 +340,58 @@ function renderConnectingTo(host) {
     }
     el.appendChild(document.createTextNode(template.slice(0, idx)));
     const strong = document.createElement('strong');
-    strong.style.color = 'var(--text)';
-    strong.textContent = host;
+    strong.textContent = vars.host;
     el.appendChild(strong);
     el.appendChild(document.createTextNode(template.slice(idx + PLACEHOLDER.length)));
 }
 
+function showConnectionScreen(message) {
+    autoConnecting = false;
+    document.getElementById('splashScreen').style.display = 'none';
+    document.getElementById('mainContainer').style.display = '';
+    if (message) errorMsg.textContent = message;
+    renderServers();
+}
+
 async function showAutoConnect(url) {
     autoConnecting = true;
+    autoConnectCancelled = false;
     const host = (() => { try { return new URL(url).host; } catch { return url.replace(/[<>&"']/g, ''); } })();
+    const totalAttempts = AUTO_CONNECT_RETRY_DELAYS.length + 1;
 
     document.getElementById('mainContainer').style.display = 'none';
     const splash = document.getElementById('splashScreen');
-    splash.style.display = '';
-    renderConnectingTo(host);
+    splash.style.display = 'flex';
     const cancelBtn = document.getElementById('splashCancelBtn');
     cancelBtn.textContent = t('cancel');
     cancelBtn.onclick = () => {
         autoConnectCancelled = true;
-        autoConnecting = false;
-        splash.style.display = 'none';
-        document.getElementById('mainContainer').style.display = '';
-        renderServers();
+        showConnectionScreen();
     };
 
-    const ping = await pingServer(url);
-    if (autoConnectCancelled) return;
-    if (ping === null) {
-        autoConnecting = false;
-        splash.style.display = 'none';
-        document.getElementById('mainContainer').style.display = '';
-        errorMsg.textContent = t('connectionFailed');
-        renderServers();
-        return;
+    for (let attempt = 1; attempt <= totalAttempts; attempt++) {
+        if (attempt === 1) {
+            renderSplashTemplate('connectingTo', { host });
+        } else {
+            renderSplashTemplate('retrying', { host, attempt, total: totalAttempts });
+        }
+
+        const ping = await pingServer(url);
+        if (autoConnectCancelled) return;
+        if (ping !== null) {
+            saveServer(url);
+            connectBtn.disabled = true;
+            window.electronAPI.loadUrl(url);
+            return;
+        }
+
+        if (attempt < totalAttempts) {
+            await sleep(AUTO_CONNECT_RETRY_DELAYS[attempt - 1]);
+            if (autoConnectCancelled) return;
+        }
     }
 
-    saveServer(url);
-    connectBtn.disabled = true;
-    window.electronAPI.loadUrl(url);
+    showConnectionScreen(t('connectionFailed'));
 }
 
 // ─── Apply translations ──────────────────────────────────────
@@ -351,7 +401,6 @@ function applyTranslations() {
     document.getElementById('serversHeader').textContent = t('savedServers');
     document.getElementById('addServerDividerText').textContent = t('addNewServer');
     document.getElementById('noAutoConnectLabel').textContent = t('noAutoConnect');
-    renderServers();
 }
 
 // ─── Init ───────────────────────────────────────────────────
@@ -361,7 +410,6 @@ async function init() {
     document.documentElement.lang = lang;
 
     applyTranslations();
-    renderServers();
 
     // Auto-connect toggle
     const noAutoCheckbox = document.getElementById('noAutoConnectCheckbox');
@@ -374,15 +422,19 @@ async function init() {
         }
     });
 
-    // Auto-connect to last server unless disabled
+    // Auto-connect to last server unless disabled. Skip card pings while auto-connecting
+    // so only a single /api/health request runs on startup.
     const saved = getSavedServers();
     const noAutoConnect = localStorage.getItem(AUTO_CONNECT_KEY) === 'true';
     if (returnedFromError) {
         document.getElementById('mainContainer').style.display = '';
+        renderServers();
     } else if (saved.length > 0 && !noAutoConnect) {
+        renderServers({ skipPing: true });
         showAutoConnect(saved[0].url);
     } else {
         document.getElementById('mainContainer').style.display = '';
+        renderServers();
     }
 }
 

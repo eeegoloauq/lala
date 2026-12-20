@@ -40,7 +40,7 @@ import { RULES_REQUIRED_EVENT } from './lib/api';
 import { TextChannelView } from './features/text/TextChannelView';
 import { RulesView } from './features/text/RulesView';
 import type { TextTarget } from './features/text/TextChannelList';
-import { DelayedLoading } from './ui/DelayedLoading';
+import { StartupSplash } from './ui/StartupSplash';
 import { MobileDrawer } from './ui/MobileDrawer';
 import './App.css';
 
@@ -297,19 +297,32 @@ export default function App() {
             </div>
         );
     }
-    if (checkingRules) {
+    // Wait until rooms arrive (and through the frame where the redirect effect runs) before
+    // showing WaveformWelcome, so "Back to General" never flashes before opening the text chat.
+    const canAutoOpenChat = !isPhone
+        && !settings.autoJoinLastRoom
+        && !route.roomId
+        && !route.text
+        && !callRoomId
+        && !!channels?.length;
+    const waitingDefaultRoute = canAutoOpenChat && roomsLoading;
+    const openingDefaultChat = !gated
+        && !defaultChatTried.current
+        && canAutoOpenChat
+        && !roomsLoading
+        && !rooms.some(r => r.numParticipants > 0);
+
+    if (checkingRules || waitingDefaultRoute || openingDefaultChat) {
         const failed = me ? channelsFailed : meFailed;
-        return (
+        return failed ? (
             <div className="app-layout" style={{ justifyContent: 'center', alignItems: 'center' }}>
-                {failed ? (
-                    <div className="home-card">
-                        <p role="alert">{t('errors.server_unavailable')}</p>
-                        <button className="btn btn-primary" type="button" onClick={me ? loadChannels : retryMe}>{t('chat.retry')}</button>
-                    </div>
-                ) : (
-                    <DelayedLoading><span className="empty-state-sub" role="status">{t('chat.loading')}</span></DelayedLoading>
-                )}
+                <div className="home-card">
+                    <p role="alert">{t('errors.server_unavailable')}</p>
+                    <button className="btn btn-primary" type="button" onClick={me ? loadChannels : retryMe}>{t('chat.retry')}</button>
+                </div>
             </div>
+        ) : (
+            <StartupSplash label={t('chat.loading')} />
         );
     }
 

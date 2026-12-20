@@ -9,15 +9,23 @@
     <title>Lala</title>
     <style>
         :root {
-            --bg: #0f1117;
-            --surface: #1a1d24;
-            --surface-hover: #22252d;
-            --text: #f3f4f6;
-            --text-muted: #9ca3af;
-            --border: #2d3140;
-            --primary: #7c3aed;
-            --primary-hover: #6d28d9;
-            --danger: #ef4444;
+            --bg: #1e2024;
+            --bg-deep: #18191c;
+            --surface: #24262b;
+            --surface-hover: #2c2f36;
+            --surface-active: #353942;
+            --text: #eceef1;
+            --text-secondary: #b7bcc4;
+            --text-muted: #8b909a;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.14);
+            --accent: #5865f2;
+            --accent-hover: #4752c4;
+            --accent-glow: rgba(88, 101, 242, 0.25);
+            --success: #43b581;
+            --danger: #f04747;
+            --radius: 8px;
+            --radius-lg: 12px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,100 +40,149 @@
             height: 100vh;
             -webkit-app-region: drag;
             user-select: none;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
-            background: var(--surface);
-            padding: 36px;
-            border-radius: 16px;
-            border: 1px solid var(--border);
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.6);
-            position: relative;
-        }
-
-        .logo {
-            width: 64px;
-            height: 64px;
-            margin: 0 auto 16px;
-            display: block;
-            border-radius: 16px;
-        }
-
-        .logo--connecting {
-            animation: logo-pulse 1.5s ease-in-out infinite;
-        }
-
-        @keyframes logo-pulse {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.05); opacity: 0.7; }
-        }
-
-        h1 {
-            text-align: center;
-            font-size: 22px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 13px;
-            margin-bottom: 28px;
-        }
-
-        form {
+        /* ─── Splash (single seamless startup view) ─── */
+        .splash {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+            animation: fade-in 0.18s ease-out;
+        }
+
+        .splash-mark {
+            position: relative;
+            width: 84px;
+            height: 84px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .splash-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.06);
+            border-top-color: var(--accent);
+            animation: spin 1.05s linear infinite;
+        }
+
+        .splash-logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: block;
+            animation: logo-breathe 2s ease-in-out infinite;
+        }
+
+        .splash-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .splash-status {
+            color: var(--text-muted);
+            font-size: 13px;
+            min-height: 20px;
+            max-width: 340px;
+            line-height: 1.4;
+        }
+
+        .splash-status strong {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .splash-cancel {
+            margin-top: 20px;
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            padding: 7px 20px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
             -webkit-app-region: no-drag;
         }
 
-        .input-group {
-            position: relative;
-        }
-
-        input[type="url"] {
-            width: 100%;
-            background: var(--bg);
-            border: 1px solid var(--border);
+        .splash-cancel:hover {
+            background: var(--surface-hover);
             color: var(--text);
-            padding: 12px 16px;
-            border-radius: 10px;
-            font-size: 15px;
-            font-family: inherit;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            border-color: rgba(255, 255, 255, 0.22);
         }
 
-        input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
 
-        input::placeholder { color: var(--text-muted); }
-
-        .btn-connect {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 12px 16px;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 600;
-            font-family: inherit;
-            cursor: pointer;
-            transition: background 0.15s, transform 0.1s;
+        @keyframes logo-breathe {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(0.95); opacity: 0.88; }
         }
 
-        .btn-connect:hover { background: var(--primary-hover); }
-        .btn-connect:active { transform: scale(0.98); }
-        .btn-connect:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ─── Connection card ─── */
+        .container {
+            background: var(--surface);
+            padding: 32px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+            position: relative;
+            animation: fade-in 0.18s ease-out;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            display: block;
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        .logo--connecting {
+            animation: logo-breathe 1.5s ease-in-out infinite;
+        }
+
+        .brand-text h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-top: 2px;
+        }
 
         /* Saved servers */
-        .servers { margin-bottom: 24px; }
+        .servers { margin-bottom: 20px; }
 
         .servers-header {
             font-size: 11px;
@@ -139,19 +196,19 @@
         .server-list {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 6px;
             -webkit-app-region: no-drag;
-            max-height: 210px;
+            max-height: 224px;
             overflow-y: auto;
         }
 
         .server-card {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             padding: 10px 12px;
-            border-radius: 8px;
-            background: var(--bg);
+            border-radius: var(--radius);
+            background: var(--bg-deep);
             border: 1px solid var(--border);
             color: var(--text);
             font-family: inherit;
@@ -163,7 +220,22 @@
 
         .server-card:hover {
             background: var(--surface-hover);
-            border-color: var(--primary);
+            border-color: var(--accent);
+        }
+
+        .server-card-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--surface-active);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            flex-shrink: 0;
         }
 
         .server-card-info {
@@ -182,13 +254,13 @@
 
         .server-card-label-edit {
             background: var(--bg);
-            border: 1px solid var(--primary);
+            border: 1px solid var(--accent);
             color: var(--text);
             font-size: 14px;
             font-weight: 600;
             font-family: inherit;
             border-radius: 4px;
-            padding: 1px 4px;
+            padding: 1px 6px;
             outline: none;
             width: 100%;
         }
@@ -212,6 +284,7 @@
             font-size: 11px;
             color: var(--text-muted);
             white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         .server-card-dot {
@@ -220,10 +293,10 @@
             border-radius: 50%;
             background: var(--text-muted);
             flex-shrink: 0;
-            transition: background 0.3s;
+            transition: background 0.25s;
         }
 
-        .server-card-dot--online { background: #22c55e; }
+        .server-card-dot--online { background: var(--success); }
         .server-card-dot--offline { background: var(--danger); }
 
         .server-card-actions {
@@ -234,7 +307,8 @@
             transition: opacity 0.15s;
         }
 
-        .server-card:hover .server-card-actions { opacity: 1; }
+        .server-card:hover .server-card-actions,
+        .server-card:focus-within .server-card-actions { opacity: 1; }
 
         .server-card-btn {
             background: none;
@@ -242,7 +316,7 @@
             color: var(--text-muted);
             font-size: 14px;
             cursor: pointer;
-            padding: 2px 4px;
+            padding: 4px 5px;
             border-radius: 4px;
             transition: color 0.15s, background 0.15s;
             -webkit-app-region: no-drag;
@@ -251,7 +325,7 @@
 
         .server-card-btn:hover {
             color: var(--text);
-            background: var(--surface-hover);
+            background: var(--surface-active);
         }
 
         .server-card-btn--danger:hover {
@@ -262,8 +336,8 @@
         .divider {
             display: flex;
             align-items: center;
-            gap: 12px;
-            margin: 20px 0 16px;
+            gap: 10px;
+            margin: 18px 0 14px;
         }
 
         .divider::before, .divider::after {
@@ -282,77 +356,113 @@
             white-space: nowrap;
         }
 
+        /* Form */
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            -webkit-app-region: no-drag;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        input[type="url"] {
+            width: 100%;
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 11px 14px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input[type="url"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        input::placeholder { color: var(--text-muted); }
+
+        .btn-connect {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 11px 16px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .btn-connect:hover { background: var(--accent-hover); }
+        .btn-connect:active { transform: scale(0.99); }
+        .btn-connect:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
         .error-msg {
             color: var(--danger);
             font-size: 12px;
             text-align: center;
-            min-height: 18px;
+            min-height: 16px;
         }
 
-        .version {
-            text-align: center;
-            font-size: 11px;
-            color: var(--text-muted);
-            margin-top: 24px;
+        /* Footer */
+        .footer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            gap: 12px;
         }
 
-        /* Auto-connect toggle */
         .auto-connect-toggle {
             display: flex;
             align-items: center;
-            gap: 8px;
-            margin-top: 12px;
+            gap: 7px;
             font-size: 12px;
             color: var(--text-muted);
             cursor: pointer;
             -webkit-app-region: no-drag;
         }
 
-        /* Splash screen */
-        .splash {
-            text-align: center;
+        .auto-connect-toggle input {
+            accent-color: var(--accent);
         }
 
-        .splash-status {
+        .version {
+            font-size: 11px;
             color: var(--text-muted);
-            font-size: 14px;
-            margin-top: 12px;
+            margin-left: auto;
         }
 
-        .splash-cancel {
-            cursor: pointer;
-            transition: background 0.15s;
-        }
-
-        .splash-cancel:hover {
-            background: var(--surface-hover) !important;
-        }
-
-        @keyframes splash-pulse {
-            0%, 100% { opacity: 0.5; }
-            50% { opacity: 1; }
-        }
-
-        .splash-status {
-            animation: splash-pulse 1.5s ease-in-out infinite;
+        @media (prefers-reduced-motion: reduce) {
+            .splash-ring, .splash-logo, .logo--connecting, .splash, .container {
+                animation: none;
+            }
         }
     </style>
 </head>
 
 <body>
     <div class="container" id="mainContainer" style="display:none">
-        <img class="logo" id="mainLogo" src="build/icons/64x64.png" alt="Lala" />
-        <h1>Lala</h1>
-        <p class="subtitle" id="subtitleText"></p>
+        <div class="brand">
+            <img class="logo" id="mainLogo" src="build/icons/64x64.png" alt="Lala" />
+            <div class="brand-text">
+                <h1>Lala</h1>
+                <p class="subtitle" id="subtitleText"></p>
+            </div>
+        </div>
 
         <!-- Saved servers section (shown above input when servers exist) -->
         <div class="servers" id="serversSection" style="display:none">
             <div class="servers-header" id="serversHeader"></div>
             <div class="server-list" id="serverList"></div>
-            <label class="auto-connect-toggle" id="autoConnectToggle">
-                <input type="checkbox" id="noAutoConnectCheckbox" />
-                <span id="noAutoConnectLabel"></span>
-            </label>
         </div>
 
         <!-- Divider (shown when servers exist) -->
@@ -365,18 +475,27 @@
                 <input type="url" id="urlInput" placeholder="https://lala.example.com" required autocomplete="url" autofocus />
             </div>
             <button type="submit" class="btn-connect" id="connectBtn"></button>
-            <div class="error-msg" id="errorMsg"></div>
+            <div class="error-msg" id="errorMsg" role="alert"></div>
         </form>
 
-        <div class="version" id="versionInfo"></div>
+        <div class="footer-row">
+            <label class="auto-connect-toggle" id="autoConnectToggle" style="display:none">
+                <input type="checkbox" id="noAutoConnectCheckbox" />
+                <span id="noAutoConnectLabel"></span>
+            </label>
+            <div class="version" id="versionInfo"></div>
+        </div>
     </div>
 
     <!-- Splash screen shown during auto-connect -->
     <div class="splash" id="splashScreen" style="display:none">
-        <img class="logo logo--connecting" id="splashLogo" src="build/icons/64x64.png" alt="Lala" />
-        <h1>Lala</h1>
-        <div class="splash-status" id="splashStatus"></div>
-        <button type="button" class="btn-connect splash-cancel" id="splashCancelBtn" style="background:transparent; border:1px solid var(--border); font-size:13px; padding:8px 24px; margin-top:16px; -webkit-app-region:no-drag;"></button>
+        <div class="splash-mark" aria-hidden="true">
+            <div class="splash-ring"></div>
+            <img class="splash-logo" id="splashLogo" src="build/icons/64x64.png" alt="Lala" />
+        </div>
+        <h1 class="splash-title">Lala</h1>
+        <div class="splash-status" id="splashStatus" role="status"></div>
+        <button type="button" class="splash-cancel" id="splashCancelBtn"></button>
     </div>
 
     <script src="connection.js"></script>

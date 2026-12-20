@@ -631,6 +631,7 @@
       "editLabel": "Изменить название",
       "connectionFailed": "Сервер недоступен",
       "connectingTo": "Подключение к {{host}}...",
+      "retrying": "Повторное подключение к {{host}} ({{attempt}}/{{total}})...",
       "cancel": "Отмена"
     },
     "tray": {

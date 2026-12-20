@@ -70,15 +70,14 @@ function showWindow() {
 }
 
 /**
- * Loads the server the user picked and trusts its origin. The window stays hidden until the
- * server's page arrives, so a failed connection never flashes an error page; a load that never
- * settles still gives the window back after 15 s.
+ * Loads the server the user picked and trusts its origin. Keeps the window visible so the
+ * splash transitions straight into the server page instead of disappearing and blinking back.
+ * A failed load navigates back to the connection page with the error.
  */
 function loadServer(url) {
     const win = state.mainWindow;
     if (!win || win.isDestroyed()) return;
     state.trustedOrigin = new URL(url).origin;
-    win.hide();
     clearTimeout(showTimer);
     showTimer = setTimeout(showWindow, 15_000);
     // A failure arrives as did-fail-load.
@@ -162,7 +161,7 @@ function createWindow() {
         autoHideMenuBar: true,
         icon: getInitialWindowIcon(),
         show: false, // until the first page is in, see did-navigate
-        backgroundColor: '#0f1117',
+        backgroundColor: '#1e2024',
         webPreferences: {
             preload: path.join(__dirname, '..', 'preload.js'),
             contextIsolation: true,
