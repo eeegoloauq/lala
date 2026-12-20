@@ -177,6 +177,7 @@ export default function App() {
     }, [activeRoom]);
 
     const handleJoinRoom = (id: string) => {
+        if (id !== callRoomId) resetRoomSession();
         setCallRoomId(id);
         route.navigate('/room/' + id);
         setSidebarOpen(false);

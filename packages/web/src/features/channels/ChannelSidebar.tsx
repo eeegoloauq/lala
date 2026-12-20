@@ -18,7 +18,7 @@ import { BannedUsersModal } from './BannedUsersModal';
 import { ChannelUserRow } from './ChannelUserRow';
 import { useTheme } from '../settings/ThemeProvider';
 import { THEMES } from '../../themes';
-import { useLiveParticipants } from '../../lib/roomStatusStore';
+import { useLiveRoomParticipants } from '../../lib/roomStatusStore';
 import { buildAdminActions } from '../room/hooks/useAdminActions';
 import { useMeContext } from '../../lib/meContext';
 import { useTimedValue } from '../../hooks/useTimedValue';
@@ -109,7 +109,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
     // App -> RoomView -> RoomShell -> useRoomStatusSync -> App -> here. Speaking/
     // muted/deafened/avatar per participant are read individually by ChannelUserRow
     // so a voice-activity change only re-renders that one row, not this component.
-    const liveParticipants = useLiveParticipants();
+    const live = useLiveRoomParticipants();
     const myStatus = useMyStatus();
     const { theme, setChoice } = useTheme();
     const cycleTheme = () => {
@@ -155,13 +155,22 @@ export const ChannelSidebar = memo(function ChannelSidebar({
     const roomParticipants = useMemo(() => {
         const map = new Map<string, Array<{ identity: string; name: string }>>();
         for (const room of rooms) {
-            const list = room.id === activeRoom && liveParticipants.size > 0
-                ? Array.from(liveParticipants.entries()).map(([id, name]) => ({ identity: id, name }))
-                : room.participants.filter(p => p.identity !== identity);
+            const isActive = room.id === activeRoom;
+            const useLive = isActive && live.roomId === room.id && live.participants.size > 0;
+            let list: Array<{ identity: string; name: string }>;
+            if (useLive) {
+                list = Array.from(live.participants.entries()).map(([id, name]) => ({ identity: id, name }));
+            } else {
+                list = room.participants.filter(p => p.identity !== identity);
+                // Show ourselves immediately on switch (matching useParticipants order: local first).
+                if (isActive && identity) {
+                    list = [{ identity, name: displayName || t('sidebar.anonymous') }, ...list];
+                }
+            }
             map.set(room.id, list);
         }
         return map;
-    }, [rooms, activeRoom, liveParticipants, identity]);
+    }, [rooms, activeRoom, live, identity, displayName, t]);
 
     useEffect(() => {
         if (renaming) renameInputRef.current?.focus();
@@ -324,9 +333,9 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                                     <LockIcon size={11} strokeWidth={2.5} style={{ opacity: 0.5 }} />
                                 </span>
                             )}
-                            {((room.id === activeRoom ? liveParticipants.size : room.numParticipants) > 0 || room.maxParticipants > 0) && (
+                            {((roomParticipants.get(room.id)?.length ?? 0) > 0 || room.maxParticipants > 0) && (
                                 <span className="channel-count">
-                                    {room.id === activeRoom ? liveParticipants.size : room.numParticipants}
+                                    {roomParticipants.get(room.id)?.length ?? 0}
                                     {room.maxParticipants > 0 ? `/${room.maxParticipants}` : ''}
                                 </span>
                             )}

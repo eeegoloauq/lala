@@ -20,10 +20,17 @@ import { avatarUrl } from './avatarUtils';
  * references that stay the same until written, so Object.is comparison is enough.
  */
 
+export interface LiveParticipants {
+    roomId: string | null;
+    participants: Map<string, string>;
+}
+
+const EMPTY_LIVE: LiveParticipants = { roomId: null, participants: new Map() };
+
 const speakingStore = createStore<Set<string>>(new Set());
 const mutedStore = createStore<Set<string>>(new Set());
 const deafenedStore = createStore<Set<string>>(new Set());
-const liveParticipantsStore = createStore<Map<string, string>>(new Map());
+const liveParticipantsStore = createStore<LiveParticipants>(EMPTY_LIVE);
 // Avatar URL by identity, for everyone in any listed room; not room-scoped.
 const avatarStore = createStore<Map<string, string>>(new Map());
 // Who a moderator muted in the active room, from the server's room list: the one source,
@@ -68,8 +75,12 @@ export function setDeafenedInRoom(ids: Set<string>): void {
     deafenedStore.set(ids);
 }
 
-export function setLiveParticipants(participants: Map<string, string>): void {
-    liveParticipantsStore.set(participants);
+export function setLiveParticipants(roomId: string | null, participants: Map<string, string>): void {
+    if (!roomId || participants.size === 0) {
+        if (liveParticipantsStore.get().roomId !== null) liveParticipantsStore.set(EMPTY_LIVE);
+        return;
+    }
+    liveParticipantsStore.set({ roomId, participants });
 }
 
 /** Replaces a set unless it already holds exactly these ids, so nothing re-renders for nothing. */
@@ -123,7 +134,7 @@ export function resetRoomSession(): void {
     speakingStore.set(new Set());
     mutedStore.set(new Set());
     deafenedStore.set(new Set());
-    liveParticipantsStore.set(new Map());
+    liveParticipantsStore.set(EMPTY_LIVE);
     botsStore.set(new Map());
     chatDraftStore.set(null);
     callSessionStore.set(null);
@@ -144,8 +155,12 @@ export function useIsDeafenedInRoom(identity: string): boolean {
     return useSyncExternalStore(deafenedStore.subscribe, () => deafenedStore.get().has(identity));
 }
 
-export function useLiveParticipants(): Map<string, string> {
+export function useLiveRoomParticipants(): LiveParticipants {
     return useSyncExternalStore(liveParticipantsStore.subscribe, liveParticipantsStore.get);
+}
+
+export function useLiveParticipants(): Map<string, string> {
+    return useSyncExternalStore(liveParticipantsStore.subscribe, () => liveParticipantsStore.get().participants);
 }
 
 export function useIsServerMutedInRoom(identity: string): boolean {

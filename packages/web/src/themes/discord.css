@@ -90,7 +90,7 @@
   --cb-btn-bg-hover:        rgba(255, 255, 255, 0.12);
   --cb-btn-hover-transform: scale(1.04);
   --cb-btn-off-bg:          rgba(255, 255, 255, 0.14);
-  --cb-btn-off-color:       #f0b4b4;
+  --cb-btn-off-color:       var(--color-danger);
   --cb-btn-active-bg:       color-mix(in srgb, var(--accent) 24%, transparent);
   --cb-btn-active-color:    #c7cdfc;
   --cb-btn-active-shadow:   none;

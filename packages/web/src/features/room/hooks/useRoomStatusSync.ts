@@ -43,14 +43,15 @@ export function useRoomStatusSync({
     participants,
     audioMuted,
 }: UseRoomStatusSyncOptions): void {
-    // Keep active participants in sync for sidebar
+    // Keep active participants in sync for sidebar, scoped to this room so a room switch
+    // never shows the previous room's roster inside the destination room.
     useEffect(() => {
         const live = new Map<string, string>();
         participants.forEach(p => {
             if (p.identity) live.set(p.identity, p.name || p.identity);
         });
-        setLiveParticipants(live);
-    }, [participants]);
+        setLiveParticipants(live.size > 0 ? room.name : null, live);
+    }, [room.name, participants]);
 
     // Track real-time mic mute state for all participants → sidebar
     // Uses room.remoteParticipants directly (live Map) to avoid stale closure from useParticipants() snapshot

@@ -9,7 +9,7 @@ import { ControlBarView } from '../room/ControlBar/ControlBar';
 import { FocusLayoutView, FocusStripTile } from '../room/FocusLayout/FocusLayout';
 import { FocusMainView, OWN_SHARE_PLACEHOLDER_QUERY } from '../room/FocusLayout/FocusMain';
 import { stripContent } from '../room/FocusLayout/focusRules';
-import { ChatPanel, CHAT_BELOW_QUERY, DESKTOP_CHAT_QUERY } from '../room/ChatPanel/ChatPanel';
+import { ChatPanel, DESKTOP_CHAT_QUERY } from '../room/ChatPanel/ChatPanel';
 import type { ChatPlacement } from '../room/ChatPanel/ChatPanel';
 import type { ChatEntry } from '../room/ChatPanel/MessageList';
 import type { AppSettings } from '../settings/types';
@@ -48,7 +48,6 @@ const pick = <T,>(list: readonly T[]): T | undefined => list[Math.floor(Math.ran
 export default function DemoCall({ roomId, name, settings, onLeave, hidden = false }: DemoCallProps) {
     const { t } = useTranslation();
     const isDesktopChat = useMediaQuery(DESKTOP_CHAT_QUERY);
-    const chatBelowFits = useMediaQuery(CHAT_BELOW_QUERY);
     const ownShareHidden = useMediaQuery(OWN_SHARE_PLACEHOLDER_QUERY);
     const [call, setCall] = useState<CallState | null>(() => callState(roomId));
     const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
@@ -129,7 +128,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
             previous = next;
             setCall(next);
             // The sidebar reads the active room from these, as it does from LiveKit in a call.
-            setLiveParticipants(after);
+            setLiveParticipants(roomId, after);
             setMutedInRoom(new Set(next.muted));
             setDeafenedInRoom(new Set(next.deafened));
             setBotsInRoom(new Map(next.people.flatMap(p => p.bot ? [[p.identity, p.bot] as [string, BotDetails]] : [])));
@@ -249,9 +248,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
     if (screen.stream) screens.set(MY_IDENTITY, screen.stream);
     const cameras = new Map<string, MediaStream>(cam.stream ? [[MY_IDENTITY, cam.stream]] : []);
     const focus = useDemoFocus(screens, cameras);
-    // As in RoomShell: on a phone held upright the chat sits under the people.
-    const chatBelow = chatBelowFits && focus.active && !chatOpen;
-    useEffect(() => { latest.current = { settings, onLeave, chatSeen: !hidden && (chatOpen || chatBelow), t }; });
+    useEffect(() => { latest.current = { settings, onLeave, chatSeen: !hidden && chatOpen, t }; });
     const nameOf = (identity: string) => people.find(p => p.identity === identity)?.name ?? name;
 
     const tileFor = (p: { identity: string; name: string; bot?: BotDetails }, video?: MediaStream, onClick?: () => void, isCamera = true) => {
@@ -285,12 +282,11 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
             localIdentity={MY_IDENTITY}
             mayChat
             placement={placement}
-            onClose={placement === 'inline' ? undefined : () => setChatOpen(false)}
+            onClose={() => setChatOpen(false)}
         />
     );
     const stage = focus.active ? (
         <FocusLayoutView
-            below={chatBelow && chat('inline')}
             main={
                 <FocusMainView
                     focused={focused && {

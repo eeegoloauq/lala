@@ -7,7 +7,7 @@ import { ConnectionQuality, ConnectionState, Track } from 'livekit-client';
 import { VideoGrid } from './VideoGrid/VideoGrid';
 import { FocusLayout } from './FocusLayout/FocusLayout';
 import { ControlBar } from './ControlBar/ControlBar';
-import { ChatPanel, CHAT_BELOW_QUERY, DESKTOP_CHAT_QUERY } from './ChatPanel/ChatPanel';
+import { ChatPanel, DESKTOP_CHAT_QUERY } from './ChatPanel/ChatPanel';
 import type { ChatPlacement } from './ChatPanel/ChatPanel';
 import type { MentionCandidate } from './ChatPanel/composerTools';
 import { useMicSound, useTalkingWhileMuted } from './hooks/useMicSounds';
@@ -78,7 +78,6 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
 
     // Desktop: chat docks as a reflowing column (animated width). Mobile/narrow: existing overlay.
     const isDesktopChat = useMediaQuery(DESKTOP_CHAT_QUERY);
-    const chatBelowFits = useMediaQuery(CHAT_BELOW_QUERY);
 
     // Keep the docked ChatPanel mounted through its ~200ms close animation so the slide-out
     // shows real content sliding away, rather than the box shrinking around empty space.
@@ -163,9 +162,6 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
         (t) => isTrackReference(t) && t.publication.isSubscribed && !t.publication.isMuted,
     );
     const focusOn = isScreenSharing || !!focusedIdentity;
-    // A phone held upright has room under the people in the focus layout: the chat goes
-    // there, and the chat button still opens it fullscreen.
-    const chatBelow = chatBelowFits && focusOn && !chatOpen;
 
     const openCallChat = useCallback(() => {
         setChatOpen(true);
@@ -174,7 +170,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
     const { unreadCount, resetUnread } = useChatNotifications(
         settings,
         messages,
-        !hidden && (chatOpen || chatBelow),
+        !hidden && chatOpen,
         localParticipant.identity,
         fileTransfers,
         openCallChat,
@@ -333,7 +329,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
             isSending={isSending}
             localIdentity={localParticipant.identity}
             mayChat={mayChat}
-            onClose={placement === 'inline' ? undefined : () => setChatOpen(false)}
+            onClose={() => setChatOpen(false)}
             onSendFile={sendFile}
             onCancelFile={cancelSend}
             placement={placement}
@@ -359,7 +355,6 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
                     <RoomUIProvider value={roomUIValue}>
                         {hasConnected && (focusOn
                             ? <FocusLayout
-                                below={chatBelow && chatPanel('inline')}
                                 initialIdentity={focusedIdentity}
                                 onExit={focusedIdentity && !isScreenSharing ? () => setFocusedIdentity(null) : undefined}
                                 onStopShare={handleScreenShareToggle}

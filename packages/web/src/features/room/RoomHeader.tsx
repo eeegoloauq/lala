@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { RoomInfo } from '../../lib/types';
-import { useLiveParticipants } from '../../lib/roomStatusStore';
+import { useLiveRoomParticipants } from '../../lib/roomStatusStore';
 import { useCopyInvite } from '../channels/useCopyInvite';
 import { EarIcon, LinkIcon, LockIcon } from './icons/Icons';
 import './room-header.css';
@@ -12,11 +12,13 @@ import './room-header.css';
  */
 export function RoomHeader({ room }: { room: RoomInfo | undefined }) {
     const { t } = useTranslation();
-    const live = useLiveParticipants();
+    const live = useLiveRoomParticipants();
     const { share, copied } = useCopyInvite();
     if (!room) return <div className="room-header" />;
 
-    const count = live.size > 0 ? live.size : room.numParticipants;
+    const count = live.roomId === room.id && live.participants.size > 0
+        ? live.participants.size
+        : room.numParticipants;
     const listening = room.listeningParticipants
         .map(id => room.participants.find(p => p.identity === id)?.name ?? id);
 

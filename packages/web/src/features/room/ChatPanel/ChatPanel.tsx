@@ -12,11 +12,8 @@ import './chat-panel.css';
 /** Below this width the chat stays the existing floating/fullscreen overlay; at or above it, chat docks as a proper reflowing column. */
 export const DESKTOP_CHAT_QUERY = '(min-width: 900px)';
 
-/** A phone held upright: while the focus layout is on, the call's chat sits under the people (focus-layout.css). */
-export const CHAT_BELOW_QUERY = '(max-width: 640px) and (orientation: portrait)';
-
-/** `dock`: a column beside the call; `overlay`: a floating window, fullscreen on a phone; `inline`: in the space under the people, without a header. */
-export type ChatPlacement = 'dock' | 'overlay' | 'inline';
+/** `dock`: a column beside the call; `overlay`: a floating window, fullscreen on a phone. */
+export type ChatPlacement = 'dock' | 'overlay';
 
 interface ChatPanelProps {
     entries: ChatEntry[];
@@ -71,7 +68,7 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
     return (
         <div
             ref={panelRef}
-            className={`cp-panel${overlay ? ' cp-overlay' : ''}${placement === 'inline' ? ' cp-inline' : ''}`}
+            className={`cp-panel${overlay ? ' cp-overlay' : ''}`}
             onDragEnter={(e) => {
                 if (!draggingFiles(e)) return;
                 e.preventDefault();
@@ -103,12 +100,12 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
                 <div key={dir} className={`cp-resize cp-resize-${dir}`} onMouseDown={e => startResize(e, dir)} />
             ))}
 
-            {placement !== 'inline' && <div className="cp-header" onMouseDown={overlay ? startDrag : undefined}>
+            <div className="cp-header" onMouseDown={overlay ? startDrag : undefined}>
                 <span>{t('chat.title')}</span>
                 {onClose && (
                     <button className="cp-close" onMouseDown={e => e.stopPropagation()} onClick={onClose} title={t('chat.close')} aria-label={t('chat.close')}>✕</button>
                 )}
-            </div>}
+            </div>
 
             <MessageList entries={entries} localIdentity={localIdentity} onCancelFile={onCancelFile} />
 
