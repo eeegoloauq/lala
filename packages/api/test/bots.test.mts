@@ -115,8 +115,8 @@ describe('server name', () => {
 
 describe('server theme', () => {
     test('takes a base, colors and sizes', () => {
-        assert.deepEqual(parseConfig({ theme: { base: 'light', colors: { accent: '#E05A6F' }, sizes: { radius: '6px', avatarRadius: '30%' } } }).theme,
-            { base: 'light', colors: { accent: '#e05a6f' }, sizes: { radius: '6px', avatarRadius: '30%' } });
+        assert.deepEqual(parseConfig({ theme: { base: 'winxp', colors: { accent: '#E05A6F' }, sizes: { radius: '6px', avatarRadius: '30%' } } }).theme,
+            { base: 'winxp', colors: { accent: '#e05a6f' }, sizes: { radius: '6px', avatarRadius: '30%' } });
         assert.equal(parseConfig({}).theme, undefined);
     });
 

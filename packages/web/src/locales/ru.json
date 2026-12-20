@@ -130,9 +130,6 @@
     "moved": "{{by}} переместил {{target}} в {{room}}"
   },
   "theme": {
-    "dark": "Тёмная",
-    "light": "Светлая",
-    "amoled": "AMOLED",
     "discord": "Discord",
     "winxp": "Windows XP"
   },
@@ -343,9 +340,6 @@
     "cameraEffectBlur": "Размытие",
     "cameraEffectUnsupported": "Не поддерживается в этом браузере",
     "theme": "Тема",
-    "themeDark": "Тёмная",
-    "themeLight": "Светлая",
-    "themeAmoled": "AMOLED (Чёрная)",
     "themeDiscord": "Discord",
     "themeWinXP": "Windows XP",
     "language": "Язык",

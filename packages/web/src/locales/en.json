@@ -128,9 +128,6 @@
     "moved": "{{by}} moved {{target}} to {{room}}"
   },
   "theme": {
-    "dark": "Dark",
-    "light": "Light",
-    "amoled": "AMOLED",
     "discord": "Discord",
     "winxp": "Windows XP"
   },
@@ -337,9 +334,6 @@
     "cameraEffectBlur": "Blur",
     "cameraEffectUnsupported": "Not supported by this browser",
     "theme": "Theme",
-    "themeDark": "Dark",
-    "themeLight": "Light",
-    "themeAmoled": "Amoled (Pitch Black)",
     "themeDiscord": "Discord",
     "themeWinXP": "Windows XP",
     "language": "Language",

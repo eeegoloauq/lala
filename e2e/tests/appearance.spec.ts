@@ -30,22 +30,22 @@ test('the server theme is the default until someone picks their own', async ({ b
     // lala-e2e.yaml: discord with a blue accent and smaller corners.
     await expect.poll(() => look(page)).toEqual({ theme: 'discord', accent: '#3366ff', radius: '4px' });
 
-    await pickTheme(page, 'Dark');
-    await expect.poll(() => look(page)).toEqual({ theme: 'dark', accent: '', radius: '' });
+    await pickTheme(page, 'Windows XP');
+    await expect.poll(() => look(page)).toEqual({ theme: 'winxp', accent: '', radius: '' });
 
     // The choice stays; the server's colors don't come back over it.
     await page.reload();
-    await expect.poll(() => look(page)).toEqual({ theme: 'dark', accent: '', radius: '' });
+    await expect.poll(() => look(page)).toEqual({ theme: 'winxp', accent: '', radius: '' });
 
-    // The list works from the keyboard too: End goes to the last theme (winxp), Enter picks it.
+    // The list works from the keyboard too: Home goes back to the server theme (discord), End goes to winxp.
     await openAppearance(page);
     const select = page.getByRole('combobox', { name: 'Theme' });
     await select.focus();
     await select.press('ArrowDown');
     await expect(select).toHaveAttribute('aria-expanded', 'true');
-    await select.press('End');
+    await select.press('Home');
     await select.press('Enter');
-    await expect.poll(() => look(page)).toMatchObject({ theme: 'winxp' });
+    await expect.poll(() => look(page)).toMatchObject({ theme: 'discord', accent: '#3366ff' });
     await expect(select).toHaveAttribute('aria-expanded', 'false');
     expect(errors).toEqual([]);
 });

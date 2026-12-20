@@ -1,12 +1,9 @@
 /**
  * The built-in themes, one file each. A theme is tokens (colors and sizes as CSS custom
  * properties) and, where tokens can't express the look, its own rules, as Windows XP has.
- * dark.css defines every token on :root and is loaded first; the others override it.
+ * discord.css defines every token on :root and is loaded first; winxp.css overrides it.
  */
 import type { ThemeId } from '../lib/types';
-import './dark.css';
-import './light.css';
-import './amoled.css';
 import './discord.css';
 import './winxp.css';
 
@@ -18,9 +15,6 @@ export type Theme = ThemeId;
  */
 export const THEME_LABELS: Record<Theme, string> = {
     discord: 'settings.themeDiscord',
-    dark: 'settings.themeDark',
-    amoled: 'settings.themeAmoled',
-    light: 'settings.themeLight',
     winxp: 'settings.themeWinXP',
 };
 

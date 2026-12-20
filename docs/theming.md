@@ -1,6 +1,6 @@
 # Theming
 
-Lala has five built-in themes: Discord (the default), Windows XP, dark, AMOLED and light. A
+Lala has two built-in themes: Discord (the default) and Windows XP. A
 server can set the default look with `theme:` in `config/lala.yaml` (see [`config/lala.example.yaml`](../config/lala.example.yaml)).
 Each person can pick a theme, an accent color and their own CSS in Settings → Appearance.
 
@@ -10,8 +10,8 @@ CSS typed into Settings → Appearance → Your CSS applies over the theme on th
 It is stored in the browser and never sent anywhere. To undo it, clear the field.
 
 The CSS variables are the stable interface. All of them are defined in
-[`dark.css`](../packages/web/src/themes/dark.css), grouped by what they style, and the other
-themes override them. Class names are internal and can change in any release, so CSS
+[`discord.css`](../packages/web/src/themes/discord.css), grouped by what they style, and Windows XP
+overrides them. Class names are internal and can change in any release, so CSS
 that targets them may break after an update.
 
 ```css

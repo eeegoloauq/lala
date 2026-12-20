@@ -96,7 +96,7 @@ export interface ServerBan { identity: string; name: string; ipBannedUntil?: num
 export interface ServerBansResponse { bans: ServerBan[]; }
 
 /** The built-in themes of the web client. */
-export type ThemeId = 'dark' | 'light' | 'amoled' | 'discord' | 'winxp';
+export type ThemeId = 'discord' | 'winxp';
 export type ThemeColor = 'accent' | 'background' | 'surface' | 'sidebar' | 'text' | 'textSecondary' | 'textMuted' | 'border';
 export type ThemeSize = 'radius' | 'radiusLarge' | 'avatarRadius';
 
