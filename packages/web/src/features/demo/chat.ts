@@ -46,11 +46,18 @@ export function demoChat(me: string, myName: () => string, people: readonly Pers
     const channels = [general, announcements];
 
     const now = Date.now();
-    const first = message('general', byName('Bruno'), 'Password for the locked room is `lala`.', now - 180 * 60_000, { pinned: true });
+    const first = message(
+        'general',
+        byName('Bruno'),
+        'A few quick tips:\n- Noise suppression (`RNNoise`) is in **Settings → Audio**\n- Text-to-speech can read call chat aloud (**Settings → Chat**)\n- Password rooms are end-to-end encrypted — keys stay on your device',
+        now - 180 * 60_000,
+        { pinned: true, reactions: { '👍': [byName('Sasha').identity, byName('Kofi').identity] } },
+    );
     pinnedAt.set(first.id, first.at);
     general.messages.push(
         first,
-        message('general', byName('Sasha'), 'Noise suppression (`RNNoise`) is under Settings → Audio.', now - 90 * 60_000, { reply: preview(first) }),
+        message('general', byName('Sasha'), 'In a call you can invite **Dice** via **+ Add bot** or control **Radio** with `!play` and `!skip`.', now - 110 * 60_000, { reply: preview(first) }),
+        message('general', byName('Kofi'), 'Screen share does up to 60 fps with system audio in Chrome and the desktop app.', now - 40 * 60_000),
     );
 
     const lala = { identity: 'bot-lala', name: 'Lala' };
