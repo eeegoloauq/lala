@@ -152,7 +152,7 @@
         right: calc(8px + env(safe-area-inset-right, 0px));
         width: 44px;
         height: 44px;
-        background: var(--bg-secondary);
+        background: var(--bg-control);
     }
 
     .main-content.has-people-toggle .room-header {
