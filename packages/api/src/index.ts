@@ -92,8 +92,8 @@ app.use('/api/presence/images', limiter(150, req => req.method !== 'GET'), creat
 // chats refuse them (GET /api/chats still shows the rules).
 app.use(['/api/token', '/api/rooms', '/api/presence'], requireRules);
 
-// Routes — limits per 15s window (≈ same requests/min as before)
-app.use('/api/token', limiter(25), createTokenRouter());   // ~100/min (password pool can send up to 20 in burst)
+// Routes — limits per 15s window (headroom for a household or office behind one NAT)
+app.use('/api/token', limiter(40), createTokenRouter());   // password failures have their own 30/15m limit
 // Admin routes MUST be mounted before the broader '/api/rooms' mount: Express matches
 // mount paths by prefix, so '/api/rooms/:id/admin/*' also matches '/api/rooms'. Mounting
 // admin first means its requests are fully handled (and rate-limited) here and never
@@ -105,19 +105,20 @@ app.use('/api/rooms/:id/bots', limiter(20), createRoomBotsRouter());
 // their own budget: otherwise a busy room behind one IP locks it out of creating and
 // deleting rooms. The list is served from a 2s cache.
 app.use('/api/rooms',
-    limiter(60, req => req.method !== 'GET'),
+    limiter(150, req => req.method !== 'GET'),
     limiter(30, req => req.method === 'GET'),   // 120/min
     createRoomsRouter());
-app.use('/api/events', limiter(5), createEventsRouter());
+// Concurrent streams are capped separately by LALA_MAX_EVENT_STREAMS_PER_IP (20).
+app.use('/api/events', limiter(20), createEventsRouter());
 // Every client refetches the list on each change (batched to one event a second) and sends
 // its status every 30 seconds per tab; a ticket is needed only when the stream (re)opens.
-app.use('/api/presence/ticket', limiter(10));
+app.use('/api/presence/ticket', limiter(30));
 // The desktop app uploads a cover or game icon when the song or game changes.
 app.use('/api/presence/images', limiter(10, req => req.method !== 'POST'));
 app.use('/api/presence', limiter(120), createPresenceRouter());
 // Each change makes every client refetch the room list, so changes get a small budget.
 app.use('/api/me/avatar', limiter(5, req => req.method === 'GET'));
-app.use('/api/me', limiter(30), createMeRouter());
+app.use('/api/me', limiter(60), createMeRouter());
 // A client loads each avatar once per version; the rest comes from its cache.
 app.use('/api/avatars', limiter(150), createAvatarsRouter());
 app.use('/api/admin', limiter(20), createServerAdminRouter());
