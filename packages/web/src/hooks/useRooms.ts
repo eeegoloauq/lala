@@ -9,6 +9,26 @@ import type { ChatEvent } from '../lib/types';
 const SSE_RETRY_BASE_MS = 5_000;
 const SSE_RETRY_MAX_MS = 30_000;
 const SSE_ERROR_DEBOUNCE_MS = 4_000;
+// Short grace window after an explicit leave so stale GET /api/rooms snapshots (before
+// LiveKit delivers participant_left) do not flash the caller back into the sidebar.
+const LEAVE_GRACE_MS = 2_000;
+const LEAVE_SETTLE_MS = 2_200;
+
+function stripParticipant(room: RoomInfo, identity: string): RoomInfo {
+    if (!room.participants.some(p => p.identity === identity)) return room;
+    const participants = room.participants.filter(p => p.identity !== identity);
+    return {
+        ...room,
+        participants,
+        numParticipants: participants.length,
+        screenSharingParticipants: room.screenSharingParticipants.filter(id => id !== identity),
+        mutedParticipants: room.mutedParticipants.filter(id => id !== identity),
+        deafenedParticipants: room.deafenedParticipants.filter(id => id !== identity),
+        serverMutedParticipants: room.serverMutedParticipants.filter(id => id !== identity),
+        voicedParticipants: room.voicedParticipants.filter(id => id !== identity),
+        cannotSpeakParticipants: room.cannotSpeakParticipants.filter(id => id !== identity),
+    };
+}
 
 export function useRooms() {
     const [rooms, setRooms] = useState<RoomInfo[]>([]);
@@ -20,6 +40,20 @@ export function useRooms() {
     // flight, later calls share it and trigger a single refetch once it settles.
     const pending = useRef<Promise<void> | null>(null);
     const stale = useRef(false);
+    const recentlyLeft = useRef(new Map<string, { identity: string; until: number }>());
+    const settleTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+    const applyRecentlyLeft = useCallback((list: RoomInfo[]): RoomInfo[] => {
+        const now = Date.now();
+        for (const [roomId, entry] of recentlyLeft.current) {
+            if (entry.until <= now) recentlyLeft.current.delete(roomId);
+        }
+        if (recentlyLeft.current.size === 0) return list;
+        return list.map(room => {
+            const entry = recentlyLeft.current.get(room.id);
+            return entry ? stripParticipant(room, entry.identity) : room;
+        });
+    }, []);
 
     const fetchRooms = useCallback((): Promise<void> => {
         if (pending.current) {
@@ -30,7 +64,7 @@ export function useRooms() {
             do {
                 stale.current = false;
                 try {
-                    setRooms(await getRooms());
+                    setRooms(applyRecentlyLeft(await getRooms()));
                     setFetchError(null);
                 } catch (err) {
                     setFetchError(err instanceof Error ? err.message : 'Failed to fetch rooms');
@@ -41,6 +75,35 @@ export function useRooms() {
         };
         pending.current = run();
         return pending.current;
+    }, [applyRecentlyLeft]);
+
+    const markLeft = useCallback((roomId: string, identity: string) => {
+        recentlyLeft.current.set(roomId, { identity, until: Date.now() + LEAVE_GRACE_MS });
+        setRooms(prev => prev.map(room => room.id === roomId ? stripParticipant(room, identity) : room));
+        const prevTimer = settleTimers.current.get(roomId);
+        if (prevTimer) clearTimeout(prevTimer);
+        // Re-sync after the grace window in case participant_left was delayed or dropped.
+        settleTimers.current.set(roomId, setTimeout(() => {
+            settleTimers.current.delete(roomId);
+            fetchRooms();
+        }, LEAVE_SETTLE_MS));
+    }, [fetchRooms]);
+
+    const clearLeft = useCallback((roomId: string) => {
+        recentlyLeft.current.delete(roomId);
+        const timer = settleTimers.current.get(roomId);
+        if (timer) {
+            clearTimeout(timer);
+            settleTimers.current.delete(roomId);
+        }
+    }, []);
+
+    useEffect(() => {
+        const timers = settleTimers.current;
+        return () => {
+            for (const timer of timers.values()) clearTimeout(timer);
+            timers.clear();
+        };
     }, []);
 
     const addRoom = useCallback(async (request: CreateRoomRequest): Promise<RoomInfo> => {
@@ -148,5 +211,5 @@ export function useRooms() {
 
     const error = fetchError ?? (streamDown ? 'server_unavailable' : null);
 
-    return { rooms, loading, error, addRoom, refresh: fetchRooms };
+    return { rooms, loading, error, addRoom, refresh: fetchRooms, markLeft, clearLeft };
 }

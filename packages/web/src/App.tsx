@@ -49,7 +49,7 @@ const SettingsModal = lazy(() => import('./features/settings/SettingsModal').the
 export default function App() {
     const { t } = useTranslation();
     useVisualViewport();
-    const { rooms, error: roomsError, addRoom, refresh: refreshRooms } = useRooms();
+    const { rooms, error: roomsError, addRoom, refresh: refreshRooms, markLeft, clearLeft } = useRooms();
     const { displayName, setDisplayName } = useDisplayName();
     const { me, failed: meFailed, retry: retryMe } = useMe();
     const { settings, updateSettings } = useSettings();
@@ -177,7 +177,11 @@ export default function App() {
     }, [activeRoom]);
 
     const handleJoinRoom = (id: string) => {
-        if (id !== callRoomId) resetRoomSession();
+        if (id !== callRoomId) {
+            if (callRoomId && me?.identity) markLeft(callRoomId, me.identity);
+            resetRoomSession();
+        }
+        clearLeft(id);
         setCallRoomId(id);
         route.navigate('/room/' + id);
         setSidebarOpen(false);
@@ -209,10 +213,12 @@ export default function App() {
     }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList]);
 
     const handleLeave = useCallback(() => {
+        const leaving = callRoomId ?? route.roomId;
+        if (leaving && me?.identity) markLeft(leaving, me.identity);
         setCallRoomId(null);
         resetRoomSession();
         if (route.roomId) route.navigate('/');
-    }, [route]);
+    }, [callRoomId, route, me?.identity, markLeft]);
 
     const { navigate } = route;
     const handleCreateRoom = useCallback(async (req: NewRoom) => {
@@ -359,6 +365,7 @@ export default function App() {
                     {activeRoom && (
                         <div className="call-host" hidden={!showCall}>
                             <RoomView
+                                key={activeRoom}
                                 roomName={activeRoom}
                                 name={displayName}
                                 hashPassword={route.hashPassword}

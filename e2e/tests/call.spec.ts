@@ -611,16 +611,17 @@ test('a moderator moves someone between rooms they moderate, by menu or by dragg
     expect(byOther.status).toBe(403);
     for (const { errors } of [alice, bob]) errors.splice(0, errors.length, ...errors.filter(e => !/status of 40[03]/.test(e)));
 
-    // By dragging his row onto another room. The events go to the two elements rather
-    // than to screen positions: rooms ending above would shift the list under a mouse drag.
+    // By dragging his row onto another room's participant area. The events go to the
+    // elements rather than screen positions: rooms ending above would shift the list.
     await createRoom(alice.page, backName);
     const back = roomOf(alice.page);
     const dataTransfer = await alice.page.evaluateHandle(() => new DataTransfer());
     const backItem = alice.page.locator('.channel-item', { hasText: backName });
+    const backAlice = alice.page.locator(`.channel-user-card[data-participant-room="${back}"]`, { hasText: 'Alice' });
     await sidebarBob(side).dispatchEvent('dragstart', { dataTransfer });
-    await backItem.dispatchEvent('dragover', { dataTransfer });
+    await backAlice.dispatchEvent('dragover', { dataTransfer });
     await expect(backItem).toHaveClass(/channel-item-drop/);
-    await backItem.dispatchEvent('drop', { dataTransfer });
+    await backAlice.dispatchEvent('drop', { dataTransfer });
     await sidebarBob(side).dispatchEvent('dragend', { dataTransfer });
     await bob.page.waitForURL(`**/room/${back}`);
     await expect(alice.page.locator('.p-tile', { hasText: 'Bob' })).toBeVisible({ timeout: 20_000 });

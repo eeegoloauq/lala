@@ -298,18 +298,25 @@ export const ChannelSidebar = memo(function ChannelSidebar({
                 )}
 
                 {rooms.map((room) => (
-                    <div key={room.id}>
+                    <div
+                        key={room.id}
+                        className={`channel-group${dropRoom === room.id ? ' channel-group-drop' : ''}`}
+                        onDragOver={(e) => {
+                            if (!canDropOn(room.id)) return;
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = 'move';
+                            if (dropRoom !== room.id) setDropRoom(room.id);
+                        }}
+                        onDragLeave={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget as Node | null) && dropRoom === room.id) {
+                                setDropRoom(null);
+                            }
+                        }}
+                        onDrop={(e) => { e.preventDefault(); dropOn(room.id); }}
+                    >
                         <div
                             className={`channel-item ${activeRoom === room.id ? 'active' : ''}${room.canJoin ? '' : ' channel-item-locked'}${dropRoom === room.id ? ' channel-item-drop' : ''}`}
                             onClick={() => room.canJoin && onJoinRoom(room.id)}
-                            onDragOver={(e) => {
-                                if (!canDropOn(room.id)) return;
-                                e.preventDefault();
-                                e.dataTransfer.dropEffect = 'move';
-                                if (dropRoom !== room.id) setDropRoom(room.id);
-                            }}
-                            onDragLeave={() => dropRoom === room.id && setDropRoom(null)}
-                            onDrop={(e) => { e.preventDefault(); dropOn(room.id); }}
                             title={room.canJoin ? undefined : t('sidebar.membersOnly')}
                             onContextMenu={(e) => handleRoomContextMenu(e, room)}
                             {...longPress((x, y) => openRoomMenu(room, x, y))}

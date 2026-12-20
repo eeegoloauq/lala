@@ -702,11 +702,16 @@
     }
 }
 
-/* A room someone is being dragged onto. */
-.channel-item.channel-item-drop {
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
+/* A room someone is being dragged onto (header or its participant list). */
+.channel-group.channel-group-drop {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
     outline: 1px dashed var(--accent);
     outline-offset: -1px;
+    border-radius: var(--border-radius);
+}
+
+.channel-item.channel-item-drop {
+    background: transparent;
 }
 
 .channel-user-card[draggable="true"] {

@@ -216,6 +216,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
         setPassword('');
         setPasswordError(null);
         setE2eeSetup(null);
+        setEncryptedRoom(null);
         handledRoomRef.current = null;
 
         // Pre-acquire the mic track for this join attempt now, in parallel with
