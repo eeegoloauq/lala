@@ -241,10 +241,6 @@
 
 /* p-tile override is in video-grid.css */
 
-.fl-strip-tile.fl-strip-active {
-    border-color: var(--accent);
-}
-
 .fl-strip-tile.fl-strip-clickable {
     cursor: pointer;
 }
