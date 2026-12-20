@@ -101,10 +101,10 @@ const PersonRow = memo(function PersonRow({ person, isSelf }: { person: Person; 
     const avatar = useAvatarForIdentity(person.identity);
     const isBot = isBotIdentity(person.identity);
     const offline = person.status === 'offline';
-    // The card opens to the left: the panel is at the right edge.
+    // The card opens to the left of the panel with an 8px gap past its border.
     const open = (e: React.MouseEvent) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        openProfile({ identity: person.identity, name: person.name, x: rect.left - 296, y: rect.top });
+        openProfile({ identity: person.identity, name: person.name, x: rect.left - 304, y: rect.top });
     };
     return (
         <button className={`person-row people-row${offline ? ' people-row-offline' : ''}`} onClick={open} data-person={person.identity}>

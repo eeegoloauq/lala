@@ -45,9 +45,10 @@ function PinsPopover({ channel, myIdentity, anchor, onClose }: { channel: string
         else setMissing(id);
     };
 
-    const left = Math.max(8, Math.min(anchor.right - WIDTH, window.innerWidth - WIDTH - 8));
+    const width = Math.min(WIDTH, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8));
     return createPortal(
-        <div ref={ref} className="tc-pins" style={{ top: anchor.bottom + 6, left, width: WIDTH }} role="dialog" aria-label={t('chat.pinnedMessages')}>
+        <div ref={ref} className="tc-pins" style={{ top: anchor.bottom + 6, left, width }} role="dialog" aria-label={t('chat.pinnedMessages')}>
             <div className="tc-pins-head">{t('chat.pinnedMessages')}</div>
             <div className="tc-pins-list">
                 {!pins && <div className="tc-loading" />}

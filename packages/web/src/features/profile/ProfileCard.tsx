@@ -60,13 +60,26 @@ function ProfileCard({ identity, name, x, y, room, roomAdmin, onEditProfile }: P
     const close = () => openProfile(null);
     useDismiss(ref, close);
 
-    // Kept on screen once its height is known.
+    // Kept on screen once its height is known, and when async details or window size change.
     useLayoutEffect(() => {
-        const height = ref.current?.offsetHeight ?? 0;
-        setPosition({
-            left: Math.max(MARGIN, Math.min(x, window.innerWidth - WIDTH - MARGIN)),
-            top: Math.max(MARGIN, Math.min(y, window.innerHeight - height - MARGIN)),
-        });
+        const el = ref.current;
+        if (!el) return;
+        const place = () => {
+            const height = el.offsetHeight;
+            const next = {
+                left: Math.max(MARGIN, Math.min(x, window.innerWidth - WIDTH - MARGIN)),
+                top: Math.max(MARGIN, Math.min(y, window.innerHeight - height - MARGIN)),
+            };
+            setPosition(prev => (prev.left === next.left && prev.top === next.top ? prev : next));
+        };
+        place();
+        const observer = new ResizeObserver(place);
+        observer.observe(el);
+        window.addEventListener('resize', place);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', place);
+        };
     }, [x, y, bot, mayRemove, profile]);
 
     const remove = async () => {

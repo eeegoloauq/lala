@@ -33,7 +33,7 @@ export function StatusMenu({ current, anchor, onPick, onClose }: StatusMenuProps
             const { width, height } = el.getBoundingClientRect();
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const left = Math.max(GAP, Math.min(anchor.left, vw - width - GAP));
+            const left = Math.max(GAP, Math.min(anchor.left - 4, vw - width - GAP));
             // Above the avatar by default; below it if the top edge would be cut off.
             const above = anchor.top - height - GAP;
             const top = above >= GAP ? above : Math.min(anchor.bottom + GAP, vh - height - GAP);

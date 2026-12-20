@@ -170,7 +170,8 @@ function Group({ group, localIdentity, onCancelFile, onOpenImage }: GroupProps) 
     const name = group.displayName;
     const showProfile = (e: React.MouseEvent) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        openProfile({ identity: group.identity, name, x: rect.right + 8, y: rect.top });
+        const x = rect.right + 308 <= window.innerWidth ? rect.right + 8 : rect.left - 296;
+        openProfile({ identity: group.identity, name, x, y: rect.top });
     };
     return (
         <div className="tc-msg cp-msg">

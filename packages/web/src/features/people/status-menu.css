@@ -1,6 +1,6 @@
 .status-menu {
     --status-ring: var(--bg-secondary);
-    width: 240px;
+    width: calc(var(--sidebar-width) - 16px);
     max-width: calc(100vw - 16px);
 }
 

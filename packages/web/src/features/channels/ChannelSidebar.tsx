@@ -175,7 +175,7 @@ export const ChannelSidebar = memo(function ChannelSidebar({
 
     const openProfileBeside = (e: React.MouseEvent, participantIdentity: string, participantName: string) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        openProfile({ identity: participantIdentity, name: participantName, x: rect.right + 8, y: rect.top });
+        openProfile({ identity: participantIdentity, name: participantName, x: rect.right + 16, y: rect.top });
     };
 
     const handleUserContextMenu = useCallback((e: React.MouseEvent, participantIdentity: string, participantName: string, roomId: string) => {
