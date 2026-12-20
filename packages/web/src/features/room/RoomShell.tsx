@@ -140,7 +140,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
     const { fileTransfers, sendFile, cancelSend } = useFileTransfers(room, localParticipant);
 
     const { chatEntries, addSystem } = useChatEntries(messages, fileTransfers);
-    useRoomAnnouncements(room, settings, addSystem, onMoved);
+    useRoomAnnouncements(room, settings, addSystem, onMoved, audioMuted);
 
     const adminProps = useAdminActions(room.name, canModerate);
 
@@ -152,7 +152,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
     const { enabled: screenEnabled, pending: screenPending, start: startScreen, stop: stopScreen } = useScreenShare();
 
     useMicSound(settings.soundMicFeedback);
-    useTalkingWhileMuted(settings.audioInputDeviceId || undefined, settings.soundTalkingWhileMuted);
+    useTalkingWhileMuted(settings.audioInputDeviceId || undefined, settings.soundTalkingWhileMuted && !audioMuted);
     useIosAudioKeepAlive(true);
 
     useParticipantVolumeSync({ participants, volumes, onVolumeChange, screenVolumes });
@@ -174,6 +174,7 @@ export function RoomShell({ canModerate, name, startDeafened = false, hidden = f
         localParticipant.identity,
         fileTransfers,
         openCallChat,
+        audioMuted,
     );
 
     const callMentions = useMemo<MentionCandidate[]>(

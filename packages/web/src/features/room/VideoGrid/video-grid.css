@@ -231,12 +231,11 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-/* A third of the tile's short side: clear of the name and status rows in a small tile, and
-   at most 128px, the size avatars are stored at, so a large tile doesn't blur it. */
+/* Scales with the tile's short side up to 168px (stored at 256px so large tiles stay sharp). */
 .p-avatar-fluid {
-    width: clamp(36px, 34cqmin, 128px);
-    height: clamp(36px, 34cqmin, 128px);
-    font-size: clamp(14px, 13cqmin, 48px);
+    width: clamp(40px, 38cqmin, 168px);
+    height: clamp(40px, 38cqmin, 168px);
+    font-size: clamp(16px, 15cqmin, 64px);
 }
 
 /* ─── FocusLayout strip override: fill the strip tile ─── */

@@ -22,7 +22,7 @@ device ID doesn't lift it; moderators and bots are exempt from the address check
 
 | Request | Body | Result |
 |---|---|---|
-| `POST /api/me/avatar` | the image, `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 24 KB | `{ avatar: <version> }`; `400 invalid_image` for anything else |
+| `POST /api/me/avatar` | the image, `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 64 KB | `{ avatar: <version> }`; `400 invalid_image` for anything else |
 | `DELETE /api/me/avatar` | | `204` |
 | `GET /api/avatars/:identity?v=<version>` | | The image; `404` without one |
 

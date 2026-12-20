@@ -87,7 +87,7 @@ chats:
 bots:
   # radio:
   #   name: Radio
-  #   avatar: radio.png      # optional, an image in this directory, under 24 KB
+  #   avatar: radio.png      # optional, an image in this directory, under 64 KB
   #   secret: "scrypt$16384$8$1$…"
   #   rooms: [General]       # rooms from the list above
   #   chats: [general]       # optional: text chat IDs the bot may read (and post in with chat)

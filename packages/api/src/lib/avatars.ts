@@ -16,8 +16,8 @@ export interface Avatar {
     version: string;
 }
 
-/** Same cap as a bot avatar in the config; the clients send a 128x128 JPEG of a few KB. */
-export const MAX_AVATAR_BYTES = 24 * 1024;
+/** Same cap as a bot avatar in the config; the clients send a 256x256 JPEG. */
+export const MAX_AVATAR_BYTES = 64 * 1024;
 
 /** Unused avatars go after this; the client uploads its copy again when it finds none. */
 const AVATAR_TTL_S = 90 * 24 * 60 * 60;

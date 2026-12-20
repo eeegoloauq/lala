@@ -108,7 +108,7 @@ const BYTES = /^(\d+(?:\.\d+)?)\s*(KB|MB|GB|TB)$/i;
 const UNIT: Record<string, number> = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 };
 const BOT_KEY = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 /** Same cap as the clients put on avatars. */
-const MAX_AVATAR_LENGTH = 32 * 1024;
+const MAX_AVATAR_LENGTH = 90 * 1024;
 export const BOT_PREFIX = 'bot-';
 
 const OPEN: Config = {
@@ -271,7 +271,7 @@ export function parseConfig(raw: unknown, readFile: (name: string) => Buffer = (
             const type = imageType(data);
             if (!type) fail(`${path}.avatar`, 'expected a JPEG, PNG or WebP image');
             avatar = `data:image/${type};base64,${data.toString('base64')}`;
-            if (avatar.length > MAX_AVATAR_LENGTH) fail(`${path}.avatar`, 'expected an image under 24 KB, such as a 128x128 JPEG');
+            if (avatar.length > MAX_AVATAR_LENGTH) fail(`${path}.avatar`, 'expected an image under 64 KB, such as a 256x256 JPEG');
         }
 
         const invite = bot.invite === undefined ? undefined : oneOf(bot.invite, `${path}.invite`, LEVELS);

@@ -1,33 +1,31 @@
-/** Ambient system sounds synthesized with Web Audio — zero dependencies */
+/** Tactile system sounds synthesized with Web Audio — zero dependencies, zero noise floor. */
 
 let ctx: AudioContext | null = null;
-let reverbIn: GainNode;
-let noise: AudioBuffer;
+let echoIn: GainNode;
 
 function getCtx(): AudioContext {
     if (ctx) return ctx;
     ctx = new AudioContext();
 
-    // Synthetic room: decaying stereo noise impulse, lowpassed so tails stay soft.
-    const len = Math.floor(ctx.sampleRate * 2.4);
-    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-        const d = ir.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
-    }
-    const conv = ctx.createConvolver();
-    conv.buffer = ir;
-    const dark = ctx.createBiquadFilter();
-    dark.type = 'lowpass';
-    dark.frequency.value = 4200;
-    reverbIn = ctx.createGain();
-    reverbIn.connect(conv);
-    conv.connect(dark);
-    dark.connect(ctx.destination);
-
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const n = noise.getChannelData(0);
-    for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    // Clean stereo algorithmic echo (delay + lowpass feedback) instead of a white-noise
+    // convolver impulse, which added audible hiss tails after soft notes.
+    echoIn = ctx.createGain();
+    const merger = ctx.createChannelMerger(2);
+    const makeTap = (delayS: number, channel: number) => {
+        const delay = ctx!.createDelay(0.2);
+        delay.delayTime.value = delayS;
+        const dark = ctx!.createBiquadFilter();
+        dark.type = 'lowpass';
+        dark.Q.value = 0.7;
+        dark.frequency.value = 1500;
+        const fb = ctx!.createGain();
+        fb.gain.value = 0.35;
+        echoIn.connect(delay).connect(dark).connect(merger, 0, channel);
+        dark.connect(fb).connect(delay);
+    };
+    makeTap(0.031, 0);
+    makeTap(0.043, 1);
+    merger.connect(ctx.destination);
     return ctx;
 }
 
@@ -51,11 +49,13 @@ const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
 function route(ac: AudioContext, node: AudioNode, rev: number) {
     const dry = ac.createGain();
-    dry.gain.value = 1 - rev * 0.5;
-    const wet = ac.createGain();
-    wet.gain.value = rev;
+    dry.gain.value = 1 - rev * 0.3;
     node.connect(dry).connect(ac.destination);
-    node.connect(wet).connect(reverbIn);
+    if (rev > 0) {
+        const wet = ac.createGain();
+        wet.gain.value = rev;
+        node.connect(wet).connect(echoIn);
+    }
 }
 
 interface Tone {
@@ -65,13 +65,11 @@ interface Tone {
     gain: number;
     attack: number;
     rev: number;
-    type?: OscillatorType;
     /** [frequency ratio, amplitude, decay as a fraction of dur] */
     partials?: [number, number, number?][];
     glide?: number;
     glideTime?: number;
     lp?: number;
-    lpEnd?: number;
 }
 
 function tone(ac: AudioContext, o: Tone) {
@@ -85,14 +83,13 @@ function tone(ac: AudioContext, o: Tone) {
         const fl = ac.createBiquadFilter();
         fl.type = 'lowpass';
         fl.Q.value = 0.7;
-        fl.frequency.setValueAtTime(o.lp, t0);
-        if (o.lpEnd) fl.frequency.exponentialRampToValueAtTime(o.lpEnd, t0 + o.dur * 0.8);
+        fl.frequency.value = o.lp;
         out = env.connect(fl);
     }
     route(ac, out, o.rev);
     for (const [ratio, amp, decay = 1] of o.partials ?? [[1, 1]]) {
         const osc = ac.createOscillator();
-        osc.type = o.type ?? 'sine';
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(o.f * ratio, t0);
         if (o.glide) osc.frequency.exponentialRampToValueAtTime(o.glide * ratio, t0 + (o.glideTime ?? 0.06));
         const pg = ac.createGain();
@@ -104,90 +101,62 @@ function tone(ac: AudioContext, o: Tone) {
     }
 }
 
-/** Filtered-noise breath: a bandpass sweeping from → to */
-function puff(ac: AudioContext, { dur, gain, from, to, attack, rev }:
-    { dur: number; gain: number; from: number; to: number; attack: number; rev: number }) {
-    const t0 = ac.currentTime + 0.02;
-    const src = ac.createBufferSource();
-    src.buffer = noise;
-    src.loop = true;
-    const bp = ac.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.Q.value = 1.2;
-    bp.frequency.setValueAtTime(from, t0);
-    bp.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-    const env = ac.createGain();
-    env.gain.setValueAtTime(0, t0);
-    env.gain.linearRampToValueAtTime(gain, t0 + attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    route(ac, src.connect(bp).connect(env), rev);
-    src.start(t0);
-    src.stop(t0 + dur + 0.05);
-}
-
-/** Lowpassed kalimba note with a slow-ish attack, no click or metallic overtone */
-const softKalimba = (ac: AudioContext, n: number, at: number, gain: number) => tone(ac, {
-    f: midi(n), at, dur: 1.5, gain, attack: 0.015, lp: 2600, rev: 0.55,
-    partials: [[1, 1], [2, 0.05, 0.3]],
-});
+/** Soft low-register sine note (D4–A4 range), pure fundamental so it never pierces. */
+const softNote = (ac: AudioContext, n: number, at: number, dur: number, attack: number, gain: number, lp: number, rev: number) =>
+    tone(ac, { f: midi(n), at, dur, gain, attack, lp, rev });
 
 /** Water drop: a short sine gliding between two pitches */
-const drop = (ac: AudioContext, from: number, to: number) => tone(ac, {
-    f: from, glide: to, dur: 0.2, gain: 0.12, attack: 0.002, rev: 0.35,
-});
+const drop = (ac: AudioContext, from: number, to: number, { at = 0, dur = 0.2, gain = 0.12, glideTime = 0.06, rev = 0.22 } = {}) =>
+    tone(ac, { f: from, glide: to, glideTime, at, dur, gain, attack: 0.002, rev });
 
-/** Detuned-saw pad swelling through a moving lowpass */
-const pad = (ac: AudioContext, notes: number[], lp: number, lpEnd: number) => notes.forEach(n => tone(ac, {
-    f: midi(n), dur: 1.3, gain: 0.07, attack: 0.39, type: 'sawtooth', lp, lpEnd, rev: 0.7,
-    partials: [[1, 1], [1.006, 0.8]],
-}));
-
-/** Two kalimba notes rising — someone joined */
+/** Two soft low notes rising (D4 -> A4) — someone joined */
 export function playJoinSound() {
-    play(ac => { softKalimba(ac, 74, 0, 0.14); softKalimba(ac, 81, 0.14, 0.13); });
-}
-
-/** Two kalimba notes falling — someone left */
-export function playLeaveSound() {
-    play(ac => { softKalimba(ac, 81, 0, 0.13); softKalimba(ac, 74, 0.16, 0.14); });
-}
-
-/** High airy note — new chat message received */
-export function playChatSound() {
     play(ac => {
-        tone(ac, { f: midi(78), dur: 1.0, gain: 0.09, attack: 0.02, rev: 0.8 });
-        puff(ac, { dur: 0.25, gain: 0.06, from: 3000, to: 5000, attack: 0.03, rev: 0.5 });
+        softNote(ac, 62, 0, 0.55, 0.016, 0.06, 1100, 0.16);
+        softNote(ac, 69, 0.12, 0.65, 0.018, 0.055, 1100, 0.16);
     });
 }
 
-/** Falling drop — local mic muted */
+/** Two soft low notes falling (A4 -> D4) — someone left */
+export function playLeaveSound() {
+    play(ac => {
+        softNote(ac, 69, 0, 0.55, 0.016, 0.06, 1100, 0.16);
+        softNote(ac, 62, 0.12, 0.65, 0.018, 0.055, 1100, 0.16);
+    });
+}
+
+/** Twin micro-drops — new chat message received */
+export function playChatSound() {
+    play(ac => {
+        drop(ac, midi(74), midi(78), { at: 0, dur: 0.11, gain: 0.095, glideTime: 0.032, rev: 0.16 });
+        drop(ac, midi(81), midi(83), { at: 0.068, dur: 0.16, gain: 0.115, glideTime: 0.036, rev: 0.16 });
+    });
+}
+
+/** Falling drop — local mic muted (also used for deafen) */
 export function playMuteSound() {
     play(ac => drop(ac, 700, 420));
 }
 
-/** Rising drop — local mic unmuted */
+/** Rising drop — local mic unmuted (also used for undeafen) */
 export function playUnmuteSound() {
     play(ac => drop(ac, 420, 700));
 }
 
-/** Two soft pulses — speaking into muted mic */
+/** Two soft woody pulses — speaking into muted mic */
 export function playTalkingWhileMutedSound() {
-    play(ac => [0, 0.2].forEach(at =>
-        tone(ac, { f: midi(69), at, dur: 0.25, gain: 0.5, attack: 0.03, rev: 0.25 })));
+    play(ac => [0, 0.17].forEach(at =>
+        tone(ac, { f: midi(64), at, dur: 0.14, gain: 0.1, attack: 0.006, lp: 1800, rev: 0.12, partials: [[1, 1], [2, 0.1, 0.3]] })));
 }
 
-/** Opening pad and rising breath — remote participant started screen share */
+/** Soft low three-note step rising (B3–E4–B4) — remote participant started screen share */
 export function playScreenShareStartSound() {
-    play(ac => {
-        pad(ac, [74, 81], 500, 3000);
-        puff(ac, { dur: 1.0, gain: 0.17, from: 600, to: 4500, attack: 0.4, rev: 0.7 });
-    });
+    play(ac => [59, 64, 71].forEach((n, i) =>
+        softNote(ac, n, i * 0.055, 0.22, 0.008, 0.06, 1150, 0.14)));
 }
 
-/** Closing pad and falling breath — remote participant stopped screen share */
+/** Soft low three-note step falling (B4–E4–B3) — remote participant stopped screen share */
 export function playScreenShareStopSound() {
-    play(ac => {
-        pad(ac, [74, 69], 3000, 400);
-        puff(ac, { dur: 1.0, gain: 0.17, from: 4500, to: 500, attack: 0.3, rev: 0.7 });
-    });
+    play(ac => [71, 64, 59].forEach((n, i) =>
+        softNote(ac, n, i * 0.055, 0.22, 0.008, 0.06, 1150, 0.14)));
 }

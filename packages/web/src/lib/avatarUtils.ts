@@ -36,10 +36,10 @@ export function avatarColorForIdentity(identity: string): string {
     return AVATAR_COLOR_PALETTE[Math.abs(hash) % AVATAR_COLOR_PALETTE.length];
 }
 
-const AVATAR_SIZE = 128;
-const AVATAR_QUALITY = 0.72;
+const AVATAR_SIZE = 256;
+const AVATAR_QUALITY = 0.78;
 const MY_AVATAR_KEY = 'lala_my_avatar';
-/** Compress and center-crop an image file to a 128×128 JPEG data URL. */
+/** Compress and center-crop an image file to a 256×256 JPEG data URL. */
 export async function compressAvatar(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
         const img = new Image();

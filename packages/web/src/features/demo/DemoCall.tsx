@@ -62,7 +62,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
     const micLevelSpeaking = useSpeaking(mic.stream);
 
     // Effects below read the latest values without re-running for them.
-    const latest = useRef({ settings, onLeave, chatSeen: chatOpen, t });
+    const latest = useRef({ settings, onLeave, chatSeen: chatOpen, deafened, t });
     const announcedRoom = useRef<string | null>(null);
 
     // Your own leave plays the leave sound, as in a call.
@@ -83,7 +83,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
         };
         addEntry({ kind: 'chat', msg });
         if (from.identity === MY_IDENTITY) return;
-        if (latest.current.settings.soundChat) playChatSound();
+        if (latest.current.settings.soundChat && latest.current.settings.presenceStatus !== 'dnd' && !latest.current.deafened) playChatSound();
         if (!latest.current.chatSeen) setUnread(n => n + 1);
     }, [addEntry]);
 
@@ -100,11 +100,11 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
         const sync = () => {
             const next = callState(roomId);
             if (!next) { leave(); return; }
-            const { settings: now, t: tl } = latest.current;
+            const { settings: now, deafened: isDeafened, t: tl } = latest.current;
             const before = new Map(previous?.people.map(p => [p.identity, p.name]));
             const after = new Map(next.people.map(p => [p.identity, p.name]));
             for (const [id, n] of after) if (!before.has(id) && id !== MY_IDENTITY) {
-                if (now.soundJoinLeave) playJoinSound();
+                if (now.soundJoinLeave && !isDeafened) playJoinSound();
                 // A bot the visitor added arrives as "X added Y", as the server announces it.
                 const added = next.added.find(a => a.identity === id);
                 const listens = next.people.find(p => p.identity === id)?.bot?.listens;
@@ -113,15 +113,15 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
                     : tl('system.joined', { name: n }));
             }
             for (const [id, n] of before) if (!after.has(id) && id !== MY_IDENTITY) {
-                if (now.soundJoinLeave) playLeaveSound();
+                if (now.soundJoinLeave && !isDeafened) playLeaveSound();
                 addSystem(tl('system.left', { name: n }));
             }
             for (const id of next.sharing) if (!previous?.sharing.has(id) && id !== MY_IDENTITY) {
-                if (now.soundScreenShare) playScreenShareStartSound();
+                if (now.soundScreenShare && !isDeafened) playScreenShareStartSound();
                 addSystem(tl('system.screenShareStarted', { name: after.get(id) }));
             }
             for (const id of previous?.sharing ?? []) if (!next.sharing.has(id) && after.has(id) && id !== MY_IDENTITY) {
-                if (now.soundScreenShare) playScreenShareStopSound();
+                if (now.soundScreenShare && !isDeafened) playScreenShareStopSound();
                 addSystem(tl('system.screenShareStopped', { name: after.get(id) }));
             }
             previous = next;
@@ -236,7 +236,7 @@ export default function DemoCall({ roomId, name, settings, onLeave, hidden = fal
     const screens = new Map<string, MediaStream>(screen.stream ? [[MY_IDENTITY, screen.stream]] : []);
     const cameras = new Map<string, MediaStream>(cam.stream ? [[MY_IDENTITY, cam.stream]] : []);
     const focus = useDemoFocus(screens, cameras);
-    useEffect(() => { latest.current = { settings, onLeave, chatSeen: !hidden && chatOpen, t }; });
+    useEffect(() => { latest.current = { settings, onLeave, chatSeen: !hidden && chatOpen, deafened, t }; });
     const nameOf = (identity: string) => people.find(p => p.identity === identity)?.name ?? name;
 
     const tileFor = (p: { identity: string; name: string; bot?: BotDetails }, video?: MediaStream, onClick?: () => void, isCamera = true) => {
