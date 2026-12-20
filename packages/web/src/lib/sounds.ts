@@ -1,31 +1,10 @@
 /** Tactile system sounds synthesized with Web Audio — zero dependencies, zero noise floor. */
 
 let ctx: AudioContext | null = null;
-let echoIn: GainNode;
 
 function getCtx(): AudioContext {
     if (ctx) return ctx;
     ctx = new AudioContext();
-
-    // Clean stereo algorithmic echo (delay + lowpass feedback) instead of a white-noise
-    // convolver impulse, which added audible hiss tails after soft notes.
-    echoIn = ctx.createGain();
-    const merger = ctx.createChannelMerger(2);
-    const makeTap = (delayS: number, channel: number) => {
-        const delay = ctx!.createDelay(0.2);
-        delay.delayTime.value = delayS;
-        const dark = ctx!.createBiquadFilter();
-        dark.type = 'lowpass';
-        dark.Q.value = 0.7;
-        dark.frequency.value = 1500;
-        const fb = ctx!.createGain();
-        fb.gain.value = 0.35;
-        echoIn.connect(delay).connect(dark).connect(merger, 0, channel);
-        dark.connect(fb).connect(delay);
-    };
-    makeTap(0.031, 0);
-    makeTap(0.043, 1);
-    merger.connect(ctx.destination);
     return ctx;
 }
 
@@ -47,15 +26,41 @@ function play(build: (ac: AudioContext) => void) {
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
-function route(ac: AudioContext, node: AudioNode, rev: number) {
+/**
+ * Routes a note dry plus two short feedforward stereo echo taps (no feedback loop,
+ * no persistent nodes left wired to destination — avoids Firefox/Gecko DelayNode and
+ * BiquadFilter denormal hiss/crackle).
+ */
+function route(ac: AudioContext, node: AudioNode, rev: number, cleanupMs: number) {
     const dry = ac.createGain();
     dry.gain.value = 1 - rev * 0.3;
     node.connect(dry).connect(ac.destination);
+    let merger: ChannelMergerNode | undefined;
+    const taps: AudioNode[] = [];
     if (rev > 0) {
-        const wet = ac.createGain();
-        wet.gain.value = rev;
-        node.connect(wet).connect(echoIn);
+        merger = ac.createChannelMerger(2);
+        const addTap = (delayS: number, gain: number, ch: number) => {
+            const delay = ac.createDelay(0.15);
+            delay.delayTime.value = delayS;
+            const wet = ac.createGain();
+            wet.gain.value = rev * gain;
+            node.connect(delay).connect(wet).connect(merger!, 0, ch);
+            taps.push(delay, wet);
+        };
+        addTap(0.031, 0.72, 0);
+        addTap(0.043, 0.58, 1);
+        addTap(0.071, 0.28, 0);
+        addTap(0.089, 0.22, 1);
+        merger.connect(ac.destination);
     }
+    window.setTimeout(() => {
+        try {
+            dry.disconnect();
+            merger?.disconnect();
+            for (const tap of taps) tap.disconnect();
+            node.disconnect();
+        } catch { /* already disconnected */ }
+    }, cleanupMs);
 }
 
 interface Tone {
@@ -75,18 +80,19 @@ interface Tone {
 function tone(ac: AudioContext, o: Tone) {
     const t0 = ac.currentTime + 0.02 + (o.at ?? 0);
     const env = ac.createGain();
-    env.gain.setValueAtTime(0, t0);
+    env.gain.setValueAtTime(0.0001, t0);
     env.gain.linearRampToValueAtTime(o.gain, t0 + o.attack);
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
     let out: AudioNode = env;
     if (o.lp) {
         const fl = ac.createBiquadFilter();
         fl.type = 'lowpass';
-        fl.Q.value = 0.7;
+        fl.Q.value = 1;
         fl.frequency.value = o.lp;
         out = env.connect(fl);
     }
-    route(ac, out, o.rev);
+    const cleanupMs = Math.ceil(((o.at ?? 0) + o.dur + 0.2) * 1000);
+    route(ac, out, o.rev, cleanupMs);
     for (const [ratio, amp, decay = 1] of o.partials ?? [[1, 1]]) {
         const osc = ac.createOscillator();
         osc.type = 'sine';
