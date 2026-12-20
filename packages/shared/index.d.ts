@@ -49,6 +49,7 @@ export interface RoomBot {
     listens: boolean;     // it would hear and see everyone in the call
     online: boolean;      // the bot is connected to the server and can be added now
     added: boolean;       // someone already added it to this room
+    publicKey?: string;   // base64 X25519 public key; required to add this bot to password rooms
 }
 
 /** Response from GET /api/rooms/:id/bots */
@@ -63,6 +64,8 @@ export interface RoomBotsResponse { bots: RoomBot[]; }
 export interface BotInvitedEvent {
     room: { id: string; name: string };
     byName: string;
+    /** Base64 X25519 + AES-GCM envelope holding the room's media key (password rooms only). */
+    sealedKey?: string;
 }
 export interface BotRemovedEvent {
     room: { id: string };

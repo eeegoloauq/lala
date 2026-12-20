@@ -6,7 +6,7 @@ import { callerIdentity } from '../lib/identity';
 import { config } from '../lib/config';
 import { configRoomSalt, deriveRoomAuthKey, hashRoomKey } from '../lib/passwords';
 import { can, canCreateRooms, isModerator, mayAddBot, mayEnter, permissionFor } from '../lib/rights';
-import { listAddedBots } from '../lib/botInvites';
+import { clearRoomBots, listAddedBots } from '../lib/botInvites';
 import { claimRoom, dropRoom, findRoomByName, flagsOf, generateRoomId, getRoom, listMuted, listRoomStates, listVoiced, putPermanentRoom, updateRoom, type RoomState } from '../lib/rooms';
 import { broadcastSse } from '../lib/sse';
 import { sanitizeDisplayText } from '../lib/sanitize';
@@ -287,6 +287,8 @@ export function createRoomsRouter(): Router {
             res.status(409).json({ error: 'name_taken' });
             return;
         }
+        // Changing or removing the password invalidates any sealed room keys stored with old invitations.
+        if (hasPassword) await clearRoomBots(room.id);
 
         // Bring connected participants' LiveKit grants in line when stage mode changes.
         if (stage !== isStage(room.rights) && participants.length > 0) {

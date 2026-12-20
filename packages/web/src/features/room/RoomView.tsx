@@ -8,7 +8,7 @@ import { getRoom, getToken } from '../../lib/api';
 import { ApiError } from '../../lib/types';
 import type { TokenResponse } from '../../lib/types';
 import { getPassPool, saveToPool, saveRoomPassword, getRoomPassword } from '../../lib/passwords';
-import { deriveRoomKeys } from '../../lib/roomKeys';
+import { clearActiveRoomKey, deriveRoomKeys, setActiveRoomKey } from '../../lib/roomKeys';
 import type { AppSettings } from '../settings/types';
 import { RoomShell } from './RoomShell';
 import { MICROPHONE, canPublishSource } from './lib/permissions';
@@ -191,6 +191,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
             const keyProvider = new ExternalE2EEKeyProvider();
             await keyProvider.setKey(e2eeKey);
             if (attempt.aborted) return;
+            setActiveRoomKey(roomName, e2eeKey);
             setE2eeSetup({ keyProvider, worker: new E2EEWorker() });
         } else {
             room.prepareConnection(url, token).catch(err => {
@@ -297,6 +298,7 @@ export function RoomView({ roomName, name, hashPassword, settings, onUpdateSetti
         start();
         return () => {
             attempt.abort();
+            clearActiveRoomKey(roomName);
             // Release power save blocker on leave/unmount
             window.electronAPI?.setInCall?.(false);
             // Never leak a live capture: if this attempt's pre-acquired track

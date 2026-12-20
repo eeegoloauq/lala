@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import type { BotInfo, BotInvitedEvent } from '@lala/shared';
 import { botCaller } from '../lib/bots';
 import { addBotStream, removeBotStream, writeEvent } from '../lib/botEvents';
-import { getAddedBot, roomsAddedTo } from '../lib/botInvites';
+import { getBotInvitation, roomsAddedTo } from '../lib/botInvites';
 import { getProfile, parseProfileUpdate, publishProfile, updateProfile } from '../lib/botProfile';
 import { config, type BotConfig } from '../lib/config';
 
@@ -67,9 +67,13 @@ export function createBotRouter(): Router {
         writeEvent(res, 'connected', {});
         // Rooms it was added to while it was away, or before the API restarted.
         for (const room of await roomsAddedTo(bot.identity)) {
-            const added = await getAddedBot(room.id, bot.identity);
+            const added = await getBotInvitation(room.id, bot.identity);
             if (!added) continue;
-            const event: BotInvitedEvent = { room: { id: room.id, name: room.name }, byName: added.addedByName };
+            const event: BotInvitedEvent = {
+                room: { id: room.id, name: room.name },
+                byName: added.addedByName,
+                ...(room.password && added.sealedKey ? { sealedKey: added.sealedKey } : {}),
+            };
             writeEvent(res, 'invited', event);
         }
     });

@@ -33,6 +33,7 @@ bots:
   dice:
     name: Dice
     secret: "scrypt$16384$8$1$f5df5umNj2wabujwZQ7kMw==$ARDyIKtQmSfWTALf6mBM899s/xLOVipuqAKVREswgy0="
+    publicKey: "ZHfJYOxSPa4d37p/0xmuIf1LNc7A6BQsOFA8/4/Wxxc="
     invite: everyone
     rights: [chat]
   scribe:

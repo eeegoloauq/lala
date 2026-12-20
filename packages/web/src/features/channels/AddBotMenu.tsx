@@ -16,7 +16,7 @@ import './add-bot-menu.css';
 
 interface AddBotMenuProps {
     roomId: string;
-    /** Password rooms can't have bots yet: a bot would need the media key. */
+    /** Password rooms can add bots that have an X25519 publicKey configured. */
     locked: boolean;
     x: number;
     y: number;
@@ -77,13 +77,14 @@ export function AddBotMenu({ roomId, locked, x, y, onClose }: AddBotMenuProps) {
     return (
         <div className="ctx-menu add-bot-menu" style={style} ref={ref} role="dialog" aria-label={t('addBot.title')}>
             <div className="ctx-menu-name">{t('addBot.title')}</div>
-            {locked && (
+            {locked && bots !== null && bots.length > 0 && bots.every(b => !b.publicKey) && (
                 <div className="add-bot-locked"><LockIcon size={13} strokeWidth={2.2} />{t('addBot.passwordRoom')}</div>
             )}
             {bots === null && !error && <div className="ctx-menu-local-note">{t('addBot.loading')}</div>}
             {bots?.length === 0 && <div className="ctx-menu-local-note">{t('addBot.none')}</div>}
             {bots?.map(bot => {
-                const disabled = locked || bot.added || !bot.online || busy;
+                const missingKey = locked && !bot.publicKey;
+                const disabled = missingKey || bot.added || !bot.online || busy;
                 return (
                     <button key={bot.key} className="ctx-menu-item add-bot-item" disabled={disabled} onClick={() => choose(bot)}>
                         <Avatar name={bot.name} identity={bot.identity} size={24} avatarUrl={avatarUrl(bot.identity, bot.avatar)} />
@@ -91,7 +92,9 @@ export function AddBotMenu({ roomId, locked, x, y, onClose }: AddBotMenuProps) {
                         {bot.listens && <ListensMark size={12} />}
                         {bot.added
                             ? <span className="add-bot-state" title={t('addBot.added')}><CheckIcon size={14} strokeWidth={2.2} /></span>
-                            : !bot.online && <span className="add-bot-state">{t('addBot.offline')}</span>}
+                            : missingKey
+                                ? <span className="add-bot-state" title={t('addBot.passwordRoom')}><LockIcon size={12} strokeWidth={2.2} />{t('addBot.noKey')}</span>
+                                : !bot.online && <span className="add-bot-state">{t('addBot.offline')}</span>}
                     </button>
                 );
             })}

@@ -48,7 +48,9 @@ server password; a wrong one answers `401 invalid_bot_credential`, and after 10 
 | `DELETE /api/rooms/:id/bots/me` | | Leaves a room it was added to, for good |
 
 A bot joins with `POST /api/token` like anyone else, into the rooms its entry lists and the
-rooms people added it to, and password rooms still need the room key. Its token:
+rooms people added it to. Password rooms need the room key when the bot joins statically
+from `rooms:`; an added bot skips `passwordKey` because the inviter already proved the
+password and sealed the room's media key to the bot's `publicKey`. Its token:
 
 - carries the name from the config, whatever `name` the request sends;
 - lets it publish the microphone with `speak` and send data (chat, files) with `chat`, never
@@ -61,27 +63,36 @@ kick and ban it as they would a person, but not give it the floor.
 
 ### Adding a bot to a room
 
-A bot whose entry has `invite:` can be added to any room without a password by the people
-that level names (a room's creator counts as an admin there). The bot keeps
+A bot whose entry has `invite:` can be added to any room by the people that level names
+(a room's creator counts as an admin there). For a password room, the bot also needs
+`publicKey:` in `lala.yaml` and its matching `LALA_BOT_PRIVATE_KEY`. The bot keeps
 `GET /api/bot/events` open; while it does, it is online and can be added. On connect the stream
 sends `invited` for each room it was already added to, so a bot that restarts finds its rooms
-again. On `invited` it joins with `POST /api/token`; on `removed` (it was removed, or the room
-ended) it leaves. A bot that drops and reconnects keeps its invitation. A bot that leaves for
-good calls `DELETE /api/rooms/:id/bots/me`, and the room sees "Y left".
+again. On `invited` it opens `sealedKey` (if present) and joins with `POST /api/token`; on
+`removed` (it was removed, or the room ended) it leaves. A bot that drops and reconnects keeps
+its invitation. A bot that leaves for good calls `DELETE /api/rooms/:id/bots/me`, and the room
+sees "Y left".
 
 | Request | Body | Result |
 |---|---|---|
 | `GET /api/rooms/:id/bots` | | `{ bots: RoomBot[] }`: the bots the caller may add here |
-| `POST /api/rooms/:id/bots/:key` | | `201` added, `200` already added (the bot is asked to join again); `409 bot_offline`, `409 password_room` |
+| `POST /api/rooms/:id/bots/:key` | `{ sealedKey? }` | `201` added, `200` already added (the bot is asked to join again); `409 bot_offline`, `409 password_room` (no `publicKey`) |
 | `DELETE /api/rooms/:id/bots/:key` | | Removes it from the call and ends the invitation; for whoever added it and moderators |
 
 Only someone in the call adds to it. The invitation lasts the room's lifetime. Kicking or
-banning an added bot also ends its invitation. `RoomInfo.addedBots` lists who added which bot,
-and `RoomInfo.canAddBots` says whether the caller may add any. The server announces
-`added`, `removed` and `left` on `lala.moderation`.
+banning an added bot also ends its invitation. Changing or removing a room's password while it
+is empty clears its invitations and stored `sealedKey` envelopes. `RoomInfo.addedBots` lists
+who added which bot, and `RoomInfo.canAddBots` says whether the caller may add any. The server
+announces `added`, `removed` and `left` on `lala.moderation`.
 
-Password rooms can't have added bots yet: the bot would need the media key, which the server
-never has. The config takes a `publicKey:` per bot for that already; it is not used yet.
+For password rooms, the inviter's client seals the room's 32-byte `e2eeKey` to the bot's
+X25519 `publicKey` (ephemeral X25519 → HKDF-SHA256 with salt `ephPub || botPub` and info
+`lala bot room key` → AES-256-GCM with random 12-byte IV and AAD
+`lala room key\0<roomId>\0<botIdentity>`). The server stores and relays the 92-byte base64
+envelope (`ephPub || iv || ciphertext || tag`) without ever seeing the room password or
+`e2eeKey`. When using `@livekit/rtc-node`, pass `keyDerivationFunction: 1` (HKDF),
+`ratchetWindowSize: 0` and `failureTolerance: -1` to match `livekit-client`'s
+`ExternalE2EEKeyProvider` for `ArrayBuffer` keys.
 
 ### Cards
 
@@ -144,7 +155,9 @@ is left out, or listed as offline when they are a member, except in their own li
 
 ## Text chats
 
-Present when `GET /api/me` has `textChats: true`. Bots can't use them. Types are in
+Present when `GET /api/me` has `textChats: true`. Bots listed under `chats:` in the server
+config can read those chats (and post in them when they have the `chat` right), and receive
+`chat_message` events on `GET /api/bot/events`. Types are in
 [`packages/shared`](../packages/shared/index.d.ts).
 
 | Request | Body | Result |

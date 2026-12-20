@@ -177,11 +177,21 @@ Besides the rooms listed for it in `lala.yaml`, a bot can be added to any room b
 its config allows, including rooms they created, while the server keeps the say:
 
 - A per-bot `invite:` setting (`everyone`, `members` or `admins`, ranked as room rights, so a
-  creator counts as an admin in their own room) lets people add the bot to any room without a
-  password. "Add bot" is the last row under the room's people; it lists the bots this room may
-  have and calls `POST /api/rooms/:id/bots/:key`. The server checks the setting and that the
-  inviter is in the call, and records the invitation and the inviter in Redis for the room's
-  lifetime.
+  creator counts as an admin in their own room) lets people add the bot to any room. "Add bot"
+  is the last row under the room's people; it lists the bots this room may have and calls
+  `POST /api/rooms/:id/bots/:key`. The server checks the setting and that the inviter is in
+  the call, and records the invitation and the inviter in Redis for the room's lifetime.
+- For password rooms, `bot-secret.js` generates an X25519 key pair (`publicKey:` in `lala.yaml`,
+  `LALA_BOT_PRIVATE_KEY` for the bot). The inviter's client seals only that room's 32-byte
+  `e2eeKey` (never the password or `authKey`) to the bot's public key with ephemeral X25519 +
+  HKDF-SHA256 + AES-256-GCM, binding the AAD to the room ID and bot identity. The server keeps
+  the opaque envelope in Redis alongside the invitation, relays it on `invited`, and clears it
+  if the bot leaves, is removed, or the room password changes while empty. On `POST /api/token`,
+  an invited bot bypasses `passwordKey` because the invitation itself proves someone inside
+  the room invited it. The bot still cannot enter any room without an active invitation or
+  static `rooms:` entry.
+- The server keeps `publicKey` in config only; on a self-hosted instance the admin owns both
+  server and bots, so client key pinning is not added.
 - The bot keeps `GET /api/bot/events` open (server-sent events) with its credential and gets
   invited and removed events; a bot without the stream open shows as offline and can't be
   added. It then joins through `POST /api/token`; the token check accepts a room the bot is
@@ -207,8 +217,3 @@ its config allows, including rooms they created, while the server keeps the say:
   Clients check the card's lengths; no remote images, which would show viewers' addresses to
   another site.
 - `examples/bots/dice.mjs` is a working bot on LiveKit's Node SDK, and the e2e suite runs it.
-
-Password rooms come later. The bot needs the media key, which the server never sees. Each bot
-gets a key pair with the public key in `lala.yaml`, and the inviter's client encrypts the room
-key to it; the server only relays the result. The config already takes `publicKey:`, so this
-needs no config change.

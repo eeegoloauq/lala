@@ -3,7 +3,7 @@ import type { BotInvitedEvent, RoomBot, RoomBotsResponse } from '@lala/shared';
 import { announceModeration, getRoomService, isNotFound } from '../lib/livekit';
 import { botCaller, botOf } from '../lib/bots';
 import { isBotOnline, sendBotEvent } from '../lib/botEvents';
-import { addBot, getAddedBot, listAddedBots, removeBot } from '../lib/botInvites';
+import { addBot, getAddedBot, getBotInvitation, listAddedBots, removeBot } from '../lib/botInvites';
 import { BOT_PREFIX, config, type BotConfig } from '../lib/config';
 import { callerIdentity } from '../lib/identity';
 import { isModerator, mayAddBot } from '../lib/rights';
@@ -21,6 +21,12 @@ async function removeFromCall(roomId: string, identity: string): Promise<void> {
     const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000) + 1);
     await getRoomService().removeParticipant(roomId, identity, { revokeTokenTs }).catch(ignoreNotFound);
 }
+
+// Sealed room key envelope: 32-byte ephemeral X25519 pubkey + 12-byte IV + 48-byte AES-GCM ciphertext = 92 bytes (124 base64 chars).
+const SEALED_KEY_RE = /^[A-Za-z0-9+/]{123}=$/;
+
+const isValidSealedKey = (value: unknown): value is string =>
+    typeof value === 'string' && SEALED_KEY_RE.test(value);
 
 /** Who is in the room changed: the room list shows added bots and who added them. */
 function roomChanged(): void {
@@ -103,13 +109,14 @@ export function createRoomBotsRouter(): Router {
                 listens: bot.rights.listen,
                 online: isBotOnline(bot.identity),
                 added: added.has(bot.identity),
+                ...(bot.publicKey ? { publicKey: bot.publicKey } : {}),
             }));
         const response: RoomBotsResponse = { bots };
         res.json(response);
     });
 
     // Adding a bot that is already added asks it to join again, for a bot that didn't come.
-    router.post('/:key', async (_req, res: Response) => {
+    router.post('/:key', async (req, res: Response) => {
         const room: RoomState = res.locals.room;
         const caller: string = res.locals.caller;
         const bot: BotConfig = res.locals.bot;
@@ -117,8 +124,8 @@ export function createRoomBotsRouter(): Router {
             res.status(403).json({ error: 'forbidden' });
             return;
         }
-        // The bot would need the media key, which the server never has.
-        if (room.password) {
+        // Password rooms need the bot's X25519 public key so the inviter can seal the media key to it.
+        if (room.password && !bot.publicKey) {
             res.status(409).json({ error: 'password_room' });
             return;
         }
@@ -136,14 +143,36 @@ export function createRoomBotsRouter(): Router {
             res.status(409).json({ error: 'bot_offline' });
             return;
         }
+        const rawSealedKey = (req.body as Record<string, unknown> | undefined)?.sealedKey;
+        const existing = await getBotInvitation(room.id, bot.identity);
+        let sealedKey: string | undefined;
+        if (room.password) {
+            if (rawSealedKey !== undefined) {
+                if (!isValidSealedKey(rawSealedKey)) {
+                    res.status(400).json({ error: 'invalid_input' });
+                    return;
+                }
+                sealedKey = rawSealedKey;
+            } else if (existing?.sealedKey) {
+                sealedKey = existing.sealedKey;
+            } else {
+                res.status(400).json({ error: 'invalid_input' });
+                return;
+            }
+        }
         const byName = inviter.name || caller;
-        const created = await addBot(room.id, bot.identity, caller, byName);
+        const created = await addBot(room.id, bot.identity, caller, byName, sealedKey);
         if (created) {
             console.log(`[bots] ${byName} (${caller}) added ${bot.identity} to ${room.id}`);
             await announceModeration(room.id, { action: 'added', target: bot.identity, targetName: bot.name, byName, listens: bot.rights.listen }).catch(ignoreNotFound);
             roomChanged();
         }
-        const event: BotInvitedEvent = { room: { id: room.id, name: room.name }, byName: (await getAddedBot(room.id, bot.identity))?.addedByName ?? byName };
+        const invitation = await getBotInvitation(room.id, bot.identity);
+        const event: BotInvitedEvent = {
+            room: { id: room.id, name: room.name },
+            byName: invitation?.addedByName ?? byName,
+            ...(room.password && (invitation?.sealedKey ?? sealedKey) ? { sealedKey: invitation?.sealedKey ?? sealedKey } : {}),
+        };
         sendBotEvent(bot.identity, 'invited', event);
         res.status(created ? 201 : 200).json({ ok: true });
     });

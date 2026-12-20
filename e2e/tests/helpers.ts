@@ -61,7 +61,7 @@ export const api = (page: Page, device: string, method: string, path: string, bo
 export async function createRoom(page: Page, name: string, options: { stage?: boolean; password?: string } = {}) {
     await page.getByRole('button', { name: 'Create channel' }).click();
     await page.getByPlaceholder('e.g. "General"').fill(name);
-    if (options.password) await page.getByPlaceholder('No password — open channel').fill(options.password);
+    if (options.password) await page.locator('.crm-password-wrap input').fill(options.password);
     if (options.stage) await page.getByLabel('Only I speak').check();
     const before = page.url();
     await page.getByRole('button', { name: 'Create', exact: true }).click();

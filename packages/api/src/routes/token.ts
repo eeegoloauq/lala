@@ -64,7 +64,9 @@ export function createTokenRouter(): Router {
             res.status(403).json({ error: 'banned' });
             return;
         }
-        if (room.password) {
+        // An invited bot joins without the room password because someone inside the room
+        // invited it and sealed the room's media key to the bot's public key.
+        if (room.password && !(isBotIdentity(identity) && flags.invited)) {
             if (!passwordKey) {
                 res.status(401).json({ error: 'password_required' });
                 return;

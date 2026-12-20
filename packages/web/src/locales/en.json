@@ -504,7 +504,7 @@
     "forbidden": "You can't do that here",
     "server_unavailable": "Can't reach the server",
     "bot_offline": "The bot isn't connected right now",
-    "password_room": "Bots can't join password rooms yet",
+    "password_room": "This bot has no key configured for password rooms",
     "name_taken": "A room with this name already exists",
     "room_not_empty": "Password can only be changed when the room is empty"
   },
@@ -590,7 +590,8 @@
     "none": "No bots for this room",
     "offline": "offline",
     "added": "Already added",
-    "passwordRoom": "Not in password rooms yet",
+    "noKey": "no key",
+    "passwordRoom": "Bots need a publicKey in config for password rooms",
     "confirmTitle": "Add {{name}}?",
     "confirmListens": "It will hear and see everyone here.",
     "cancel": "Cancel",

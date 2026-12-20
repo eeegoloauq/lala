@@ -62,8 +62,9 @@ docker compose exec api node dist/bot-secret.js radio
 ```
 
 The bot gets the printed credential, and the printed `secret:` line goes under `bots:` in
-`config/lala.yaml`. [`examples/bots`](../examples/bots) has a bot to start from; the
-[client API](api.md) has the rest.
+`config/lala.yaml`. For password rooms, also add the printed `publicKey:` line to `lala.yaml`
+and pass `LALA_BOT_PRIVATE_KEY` to the bot. [`examples/bots`](../examples/bots) has a bot to
+start from; the [client API](api.md) has the rest.
 
 ## Update
 

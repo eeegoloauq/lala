@@ -15,7 +15,6 @@ In this order; each builds on the one before.
 ## Later
 
 - Drawing on a screen share, seen by the sharer too
-- Bots in password rooms ([design](docs/design.md#adding-a-bot-to-a-room))
 - Timed bans and handing over a room
 - An identity that isn't lost with the browser's storage: export it, or link a second device
 

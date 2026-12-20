@@ -3,13 +3,42 @@
 //
 //   LALA_URL=https://lala.example.com LALA_BOT_CREDENTIAL=dice.<secret> node dice.mjs
 
+import { createDecipheriv, createPrivateKey, createPublicKey, diffieHellman, hkdfSync } from 'node:crypto';
 import { Room, RoomEvent, dispose } from '@livekit/rtc-node';
 
 const BASE = (process.env.LALA_URL ?? '').replace(/\/+$/, '');
 const CREDENTIAL = process.env.LALA_BOT_CREDENTIAL ?? '';
+const PRIVATE_KEY = process.env.LALA_BOT_PRIVATE_KEY ?? '';
 if (!BASE || !CREDENTIAL) {
     console.error('Set LALA_URL (the Lala address) and LALA_BOT_CREDENTIAL (from bot-secret.js).');
     process.exit(2);
+}
+
+// Fixed ASN.1 DER prefixes for raw 32-byte X25519 keys.
+const X25519_SPKI_PREFIX = Buffer.from('302a300506032b656e032100', 'hex');
+const X25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b656e04220420', 'hex');
+const KDF_HKDF = 1; // livekit-client uses HKDF for ArrayBuffer keys (enum value in rtc-ffi-bindings).
+
+/** Opens a sealed room media key (password rooms) using this bot's X25519 private key. */
+function openSealedKey(sealedKeyB64, roomId, identity) {
+    if (!PRIVATE_KEY) throw new Error('LALA_BOT_PRIVATE_KEY is required to join password rooms');
+    const privRaw = Buffer.from(PRIVATE_KEY, 'base64');
+    const envelope = Buffer.from(sealedKeyB64, 'base64');
+    if (privRaw.length !== 32) throw new Error('Invalid LALA_BOT_PRIVATE_KEY (expected 32-byte base64)');
+    if (envelope.length !== 92) throw new Error('Invalid sealedKey length');
+    const privKey = createPrivateKey({ key: Buffer.concat([X25519_PKCS8_PREFIX, privRaw]), format: 'der', type: 'pkcs8' });
+    const botPubRaw = createPublicKey(privKey).export({ format: 'der', type: 'spki' }).subarray(-32);
+    const ephPubRaw = envelope.subarray(0, 32);
+    const iv = envelope.subarray(32, 44);
+    const ciphertext = envelope.subarray(44, 76);
+    const tag = envelope.subarray(76, 92);
+    const ephPubKey = createPublicKey({ key: Buffer.concat([X25519_SPKI_PREFIX, ephPubRaw]), format: 'der', type: 'spki' });
+    const shared = diffieHellman({ privateKey: privKey, publicKey: ephPubKey });
+    const wrapKey = Buffer.from(hkdfSync('sha256', shared, Buffer.concat([ephPubRaw, botPubRaw]), 'lala bot room key', 32));
+    const decipher = createDecipheriv('aes-256-gcm', wrapKey, iv);
+    decipher.setAAD(Buffer.from(`lala room key\0${roomId}\0${identity}`));
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 }
 
 const CHAT_TOPIC = 'lk.chat';
@@ -19,6 +48,7 @@ const COMMANDS = [
 ];
 
 // The same program can run under several bot accounts; logs name the one it is.
+let botIdentity = '';
 let who = CREDENTIAL.split('.')[0];
 const log = (...args) => console.log(new Date().toISOString(), `[${who}]`, ...args);
 
@@ -52,12 +82,15 @@ function roll({ count, sides }) {
 
 // ---- Rooms ----
 
-/** Rooms the bot is in, by room ID. */
+/** Rooms the bot is in, by room ID; roomKeys holds decrypted media keys for password rooms. */
 const rooms = new Map();
+const roomKeys = new Map();
 let stopping = false;
 
-async function join(roomId, roomName) {
+async function join(roomId, roomName, sealedKey) {
     if (rooms.has(roomId)) return;
+    if (sealedKey) roomKeys.set(roomId, openSealedKey(sealedKey, roomId, botIdentity));
+    const roomKey = roomKeys.get(roomId);
     const { token, url } = await api('POST', '/token', { room: roomId });
     const room = new Room();
     rooms.set(roomId, room);
@@ -72,7 +105,20 @@ async function join(roomId, roomName) {
         if (!stopping) setTimeout(() => rejoin(roomId, roomName), 2000);
     });
     // Dice only chats, so it subscribes to nothing; a bot with `listen` could.
-    await room.connect(url, token, { autoSubscribe: false, dynacast: false });
+    await room.connect(url, token, {
+        autoSubscribe: false,
+        dynacast: false,
+        ...(roomKey && {
+            encryption: {
+                keyProviderOptions: {
+                    sharedKey: new Uint8Array(roomKey),
+                    keyDerivationFunction: KDF_HKDF,
+                    ratchetWindowSize: 0,
+                    failureTolerance: -1,
+                },
+            },
+        }),
+    });
     log(`joined ${roomName}`);
 }
 
@@ -81,6 +127,7 @@ async function rejoin(roomId, roomName) {
     try {
         await join(roomId, roomName);
     } catch (err) {
+        if (err.status === 403 || err.status === 404) roomKeys.delete(roomId);
         log(`not rejoining ${roomName}: ${err.message}`);
     }
 }
@@ -88,6 +135,7 @@ async function rejoin(roomId, roomName) {
 async function leave(roomId) {
     const room = rooms.get(roomId);
     rooms.delete(roomId);
+    roomKeys.delete(roomId);
     await room?.disconnect();
 }
 
@@ -148,8 +196,9 @@ async function readEvents(res, onEvent) {
 function onEvent(event, data) {
     if (event === 'invited') {
         log(`added to ${data.room.name} by ${data.byName}`);
-        join(data.room.id, data.room.name).catch((err) => {
+        join(data.room.id, data.room.name, data.sealedKey).catch((err) => {
             rooms.delete(data.room.id);
+            roomKeys.delete(data.room.id);
             log(`joining ${data.room.name} failed: ${err.message}`);
         });
     } else if (event === 'removed') {
@@ -190,7 +239,9 @@ process.on('SIGTERM', stop);
 // The server may still be starting; the profile and the stream retry.
 for (let attempt = 0; ; attempt++) {
     try {
-        who = (await api('GET', '/bot')).name;
+        const info = await api('GET', '/bot');
+        botIdentity = info.identity;
+        who = info.name;
         const profile = await api('POST', '/bot/profile', { status: 'Ready to roll', commands: COMMANDS });
         log(`signed in, status "${profile.status}"`);
         break;

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { addBot, removeBot } from './api';
+import { getActiveRoomKey, sealRoomKey } from './roomKeys';
 import { createStore } from './store';
-import type { RoomBot } from './types';
+import { ApiError, type RoomBot } from './types';
 
 /**
  * Bots this client added that are not in the call yet: shown as a joining tile, and as
@@ -14,6 +15,7 @@ export interface PendingBot {
     identity: string;
     name: string;
     avatar?: string;  // version, as in RoomBot
+    publicKey?: string;
     state: 'joining' | 'failed';
 }
 
@@ -33,10 +35,16 @@ function put(bot: PendingBot): void {
 
 /** Adds the bot to the room; throws the API error, with nothing left pending. */
 export async function addBotToRoom(roomId: string, bot: RoomBot): Promise<void> {
-    const pending: PendingBot = { roomId, key: bot.key, identity: bot.identity, name: bot.name, avatar: bot.avatar, state: 'joining' };
+    const pending: PendingBot = { roomId, key: bot.key, identity: bot.identity, name: bot.name, avatar: bot.avatar, publicKey: bot.publicKey, state: 'joining' };
     put(pending);
     try {
-        await addBot(roomId, bot.key);
+        const roomKey = getActiveRoomKey(roomId);
+        let sealedKey: string | undefined;
+        if (roomKey) {
+            if (!bot.publicKey) throw new ApiError('password_room', 409);
+            sealedKey = await sealRoomKey(roomKey, bot.publicKey, roomId, bot.identity);
+        }
+        await addBot(roomId, bot.key, sealedKey);
     } catch (err) {
         drop(bot.identity);
         throw err;
@@ -52,7 +60,7 @@ export async function addBotToRoom(roomId: string, bot: RoomBot): Promise<void> 
 
 /** "Try again": the server asks the bot once more. */
 export function retryBot(bot: PendingBot): void {
-    addBotToRoom(bot.roomId, { key: bot.key, identity: bot.identity, name: bot.name, avatar: bot.avatar, listens: false, online: true, added: true })
+    addBotToRoom(bot.roomId, { key: bot.key, identity: bot.identity, name: bot.name, avatar: bot.avatar, publicKey: bot.publicKey, listens: false, online: true, added: true })
         .catch(() => put({ ...bot, state: 'failed' }));
 }
 

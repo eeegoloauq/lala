@@ -12,6 +12,8 @@ test.describe.configure({ mode: 'serial' });
 
 const EXAMPLE = join(__dirname, '../../examples/bots');
 const credential = (key: string) => `${key}.e2e-${key}-secret-not-used-outside-tests`;
+// Matches dice.publicKey in e2e/lala-e2e.yaml; e2e-only test key.
+const DICE_PRIVATE_KEY = 'MMNNVl+VPZRI3XfbNffUKFvPzFzIWYpqjxNihYDZZ2I=';
 
 const withoutProxy = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(env).filter(([name]) => !/^(https?|all|no)_proxy$/i.test(name)));
 
@@ -21,7 +23,12 @@ function startBot(key: string): Promise<ChildProcess> {
     const child = spawn(process.execPath, ['dice.mjs'], {
         cwd: EXAMPLE,
         // Everything it talks to is on this machine: no proxy, which LiveKit's SDK would use.
-        env: { ...withoutProxy(process.env), LALA_URL: 'http://127.0.0.1:3000', LALA_BOT_CREDENTIAL: credential(key) },
+        env: {
+            ...withoutProxy(process.env),
+            LALA_URL: 'http://127.0.0.1:3000',
+            LALA_BOT_CREDENTIAL: credential(key),
+            ...(key === 'dice' ? { LALA_BOT_PRIVATE_KEY: DICE_PRIVATE_KEY } : {}),
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -73,7 +80,7 @@ const call = (page: Page, method: string, path: string) => page.evaluate(async (
 }, { method, path });
 
 /** Page errors, without the refusals this test asks for on purpose. */
-const unexpected = (errors: string[]) => errors.filter(e => !e.includes('status of 403') && !e.includes('status of 409'));
+const unexpected = (errors: string[]) => errors.filter(e => !e.includes('status of 400') && !e.includes('status of 403') && !e.includes('status of 409'));
 
 const roomIdOf = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
 
@@ -152,7 +159,7 @@ test('someone adds a bot to their own room, others use it, and it is removed or 
     expect(unexpected(bob.errors)).toEqual([]);
 });
 
-test('adding a bot that hears the call asks first, and password rooms have none yet', async ({ browser }) => {
+test('adding a bot that hears the call asks first, and password rooms take bots with a key', async ({ browser }) => {
     const admin = await enter(browser, 'Admin', undefined, 'e2e-admin-device');
     const page = admin.page;
     await createRoom(page, 'Notes room');
@@ -178,12 +185,24 @@ test('adding a bot that hears the call asks first, and password rooms have none 
     await expect.poll(async () => (await call(page, 'GET', `/rooms/${roomIdOf(page)}/bots`)).body.bots
         .find((b: { key: string }) => b.key === 'scribe')?.added).toBe(false);
 
-    // A password room: the bot would need the media key, which the server never has.
+    // Password room: Scribe has no publicKey, Dice has one and joins encrypted.
     await createRoom(page, 'Locked notes', { password: 'locked-notes-password' });
+    const lockedRoomId = roomIdOf(page);
     await addBotRow(page).click();
-    await expect(picker(page)).toContainText('Not in password rooms yet');
-    await expect(picker(page).getByRole('button', { name: 'Dice' })).toBeDisabled();
-    expect((await call(page, 'POST', `/rooms/${roomIdOf(page)}/bots/dice`)).body).toEqual({ error: 'password_room' });
+    await expect(picker(page).getByRole('button', { name: /Scribe/ })).toBeDisabled();
+    await expect(picker(page).getByRole('button', { name: /Scribe/ })).toContainText('no key');
+    await expect(picker(page).getByRole('button', { name: 'Dice' })).toBeEnabled();
+    expect((await call(page, 'POST', `/rooms/${lockedRoomId}/bots/scribe`)).body).toEqual({ error: 'password_room' });
+    expect((await call(page, 'POST', `/rooms/${lockedRoomId}/bots/dice`)).body).toEqual({ error: 'invalid_input' });
+
+    await picker(page).getByRole('button', { name: 'Dice' }).click();
+    await expect(tile(page, 'Dice').locator('.bot-badge')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Chat' }).click();
+    await expect(chatLine(page, 'Admin added Dice')).toBeVisible();
+    await page.getByPlaceholder('Send a message...').fill('!roll 2d6');
+    await page.getByPlaceholder('Send a message...').press('Enter');
+    await expect(page.locator('.cp-card')).toContainText('Admin rolled 2d6', { timeout: 15_000 });
+    await expect(page.locator('.cp-text', { hasText: /^Admin rolled 2d6: \d+ \+ \d+ = \d+$/ })).toBeVisible();
 
     expect(unexpected(admin.errors)).toEqual([]);
 });

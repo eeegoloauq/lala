@@ -185,7 +185,8 @@ export async function getRoomBots(roomId: string): Promise<RoomBot[]> {
 }
 
 /** Adds the bot, or asks it again to join when it was added but didn't come. */
-export const addBot = (roomId: string, key: string) => request<void>(roomBots(roomId, key), { method: 'POST' });
+export const addBot = (roomId: string, key: string, sealedKey?: string) =>
+    request<void>(roomBots(roomId, key), sealedKey ? send('POST', { sealedKey }) : { method: 'POST' });
 
 /** For whoever added the bot and the room's moderators. */
 export const removeBot = (roomId: string, key: string) => request<void>(roomBots(roomId, key), { method: 'DELETE' });

@@ -13,6 +13,7 @@ bots:
   dice:
     name: Dice
     secret: "scrypt$16384$8$1$…"
+    publicKey: "…"         # optional: lets people add it to password rooms
     invite: everyone       # who may add it: everyone, members or admins
     rights: [chat]
 ```
@@ -21,8 +22,13 @@ Run it with Node 22 or later:
 
 ```sh
 npm ci
-LALA_URL=https://lala.example.com LALA_BOT_CREDENTIAL=dice.<secret> node dice.mjs
+LALA_URL=https://lala.example.com \
+LALA_BOT_CREDENTIAL=dice.<secret> \
+LALA_BOT_PRIVATE_KEY=<private-key> \
+node dice.mjs
 ```
+
+`LALA_BOT_PRIVATE_KEY` is only needed when `publicKey:` is set for password rooms.
 
 The e2e suite (`e2e/tests/add-bot.spec.ts`) runs this bot under two accounts.
 

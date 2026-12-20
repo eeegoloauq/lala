@@ -10,11 +10,20 @@ import { notifyRemoved } from './botEvents';
  * or it leaves for good. Only bots whose config entry has `invite` count.
  */
 
-interface Invitation { by: string; byName: string; at: number }
+interface Invitation { by: string; byName: string; at: number; sealedKey?: string }
+
+export interface BotInvitation extends AddedBot {
+    sealedKey?: string;
+}
 
 const parse = (identity: string, raw: string): AddedBot => {
     const { by, byName } = JSON.parse(raw) as Invitation;
     return { identity, addedBy: by, addedByName: byName };
+};
+
+const parseInvitation = (identity: string, raw: string): BotInvitation => {
+    const { by, byName, sealedKey } = JSON.parse(raw) as Invitation;
+    return { identity, addedBy: by, addedByName: byName, ...(sealedKey ? { sealedKey } : {}) };
 };
 
 /** Whether an invitation still means something: the bot is configured and may be added. */
@@ -30,9 +39,15 @@ export async function getAddedBot(roomId: string, identity: string): Promise<Add
     return raw && stillAllowed(identity) ? parse(identity, raw) : undefined;
 }
 
+/** Full invitation record including the sealed room key, for sending to that bot only. */
+export async function getBotInvitation(roomId: string, identity: string): Promise<BotInvitation | undefined> {
+    const raw = await redis().hget(botsKey(roomId), identity);
+    return raw && stillAllowed(identity) ? parseInvitation(identity, raw) : undefined;
+}
+
 /** Records the invitation; false when the bot was already added to the room. */
-export async function addBot(roomId: string, identity: string, by: string, byName: string): Promise<boolean> {
-    const invitation: Invitation = { by, byName, at: Date.now() };
+export async function addBot(roomId: string, identity: string, by: string, byName: string, sealedKey?: string): Promise<boolean> {
+    const invitation: Invitation = { by, byName, at: Date.now(), ...(sealedKey ? { sealedKey } : {}) };
     return (await redis().hsetnx(botsKey(roomId), identity, JSON.stringify(invitation))) === 1;
 }
 
@@ -41,6 +56,14 @@ export async function removeBot(roomId: string, identity: string): Promise<boole
     const removed = (await redis().hdel(botsKey(roomId), identity)) === 1;
     if (removed) notifyRemoved(roomId, [identity]);
     return removed;
+}
+
+/** Drops every bot invitation for a room (e.g. when its password changes while empty). */
+export async function clearRoomBots(roomId: string): Promise<void> {
+    const identities = await redis().hkeys(botsKey(roomId));
+    if (identities.length === 0) return;
+    await redis().del(botsKey(roomId));
+    notifyRemoved(roomId, identities);
 }
 
 /** The rooms a bot was added to, for its event stream and its profile. */
