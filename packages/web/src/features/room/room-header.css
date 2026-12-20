@@ -82,6 +82,8 @@
 /* The menu button sits over the left edge; the details give way to the invite. */
 @media (max-width: 640px) {
     .room-header {
+        height: calc(56px + env(safe-area-inset-top, 0px));
+        padding-top: env(safe-area-inset-top, 0px);
         padding-left: calc(60px + env(safe-area-inset-left, 0px));
     }
     .room-header-meta {
