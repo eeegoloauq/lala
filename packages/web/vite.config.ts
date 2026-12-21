@@ -93,7 +93,8 @@ function demoReleases(): Plugin {
                     '--format=%(refname:short)%00%(creatordate:iso-strict)%00%(contents)%00%00'], { encoding: 'utf8' });
                 releases = out.split('\0\0').map((r: string) => r.replace(/^\n/, '')).filter(Boolean).map((r: string) => {
                     const [version, date, notes] = r.split('\0');
-                    return { version, date, notes: notes.trim() };
+                    const clean = notes.replace(/-----BEGIN (?:SSH|PGP) SIGNATURE-----[\s\S]*?-----END (?:SSH|PGP) SIGNATURE-----/g, "").trim();
+                    return { version, date, notes: clean };
                 });
             } catch {
                 // Not a git checkout: no releases to show.
