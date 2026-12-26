@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../lib/i18n';
 import { EarIcon } from '../features/room/icons/Icons';
 import './bot-badge.css';
 

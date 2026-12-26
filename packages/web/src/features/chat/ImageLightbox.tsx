@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { TFunction } from 'i18next';
+import type { TFunction } from '../../lib/i18n';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export function DownloadIcon() {

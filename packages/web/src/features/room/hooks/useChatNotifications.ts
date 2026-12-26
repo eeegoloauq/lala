@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReceivedChatMessage } from '@livekit/components-react';
 import { playChatSound } from '../../../lib/sounds';

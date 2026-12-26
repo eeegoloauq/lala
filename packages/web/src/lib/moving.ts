@@ -1,4 +1,4 @@
-import type { TFunction } from 'i18next';
+import type { TFunction } from './i18n';
 import { ApiError, type RoomInfo } from './types';
 import { errorMessage } from './errorMessage';
 import { isBotIdentity } from './bots';

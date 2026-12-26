@@ -391,6 +391,7 @@ export interface BootstrapResponse {
     rooms?: RoomInfo[];
     chats?: ChannelsResponse;
     presence?: PresenceResponse;
+    ticket?: string;
 }
 
 /** A file kept with a message, deleted with it or when the server's file space runs out. */

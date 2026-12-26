@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { Avatar } from './Avatar';
 import { avatarUrl } from '../../../lib/avatarUtils';
 import { BotBadge } from '../../../ui/BotBadge';

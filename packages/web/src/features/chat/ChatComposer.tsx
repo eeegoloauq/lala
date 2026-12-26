@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useTimedValue } from '../../hooks/useTimedValue';
 import { requestChatDraft, useBotsInRoom, useChatDraft } from '../../lib/roomStatusStore';

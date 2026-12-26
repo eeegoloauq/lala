@@ -1,4 +1,4 @@
-import type { TFunction } from 'i18next';
+import type { TFunction } from '../../../lib/i18n';
 import { MAX_FILE_SIZE, formatFileSize, type FileTransferItem } from '../../../lib/fileTransfer';
 import { DownloadIcon } from '../../chat/ImageLightbox';
 

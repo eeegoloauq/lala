@@ -1,5 +1,5 @@
 import { Fragment, useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import type { ReceivedChatMessage } from '@livekit/components-react';
 import { avatarColorForIdentity } from '../../../lib/avatarUtils';
 import type { FileTransferItem } from '../../../lib/fileTransfer';
@@ -11,6 +11,7 @@ import { BotBadge } from '../../../ui/BotBadge';
 import { ImageLightbox } from '../../chat/ImageLightbox';
 import { ChatText } from '../../../ui/ChatText';
 import { useAvatarForIdentity } from '../../../lib/roomStatusStore';
+import { useKnownName } from '../../../lib/presence';
 import { openProfile } from '../../../lib/profileCard';
 import '../../chat/chat-shared.css';
 
@@ -167,7 +168,7 @@ function Group({ group, localIdentity, onCancelFile, onOpenImage }: GroupProps) 
     const { t } = useTranslation();
     const avatar = useAvatarForIdentity(group.identity);
     const color = avatarColorForIdentity(group.identity);
-    const name = group.displayName;
+    const name = useKnownName(group.identity) ?? group.displayName;
     const showProfile = (e: React.MouseEvent) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const x = rect.right + 308 <= window.innerWidth ? rect.right + 8 : rect.left - 296;

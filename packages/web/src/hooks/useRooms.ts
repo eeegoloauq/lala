@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { RoomInfo, CreateRoomRequest } from '../lib/types';
 import { getRooms, createRoom, getPresenceTicket } from '../lib/api';
-import { peekBootstrapRooms } from '../lib/bootstrap';
+import { peekBootstrapRooms, takeBootstrapTicket } from '../lib/bootstrap';
 import { presenceChanged } from '../lib/presence';
 import { IS_DEMO } from '../lib/env';
 import { applyChatEvent, resyncChat } from '../lib/textChat';
@@ -158,7 +158,7 @@ export function useRooms() {
         };
 
         const connect = async () => {
-            const ticket = await getPresenceTicket().catch(() => undefined);
+            const ticket = takeBootstrapTicket() ?? await getPresenceTicket().catch(() => undefined);
             if (!active) return;
             es = new EventSource(ticket ? `/api/events?ticket=${encodeURIComponent(ticket)}` : '/api/events');
             const stream = es;

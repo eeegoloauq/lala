@@ -5,6 +5,7 @@ import { buildMe } from './me';
 import { listRoomsForCaller } from './rooms';
 import { listChatsForIdentity } from './chats';
 import { listPresenceForIdentity } from './presence';
+import { issueTicket } from '../lib/presence';
 import { isBotIdentity } from '../lib/bots';
 import { rulesPending } from '../lib/rules';
 
@@ -49,6 +50,7 @@ export function createBootstrapRouter(): Router {
             rooms,
             ...(chats ? { chats } : {}),
             ...(presence ? { presence } : {}),
+            ...(!pending ? { ticket: issueTicket(me.identity) } : {}),
         };
         res.json(body);
     });

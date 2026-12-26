@@ -4,20 +4,16 @@
 // app.asar.unpacked which NSIS silent updates can fail to properly recreate.
 // Electron's patched fs reads from asar transparently; we write to real disk.
 
-const { app, nativeImage, shell } = require('electron');
+const { app, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { execFile } = require('child_process');
 const { IS_MAC, IS_LINUX, INSTALL_CHANNEL, USER_DATA } = require('./constants');
-const { state } = require('./state');
 
 const APP_DIR = path.join(__dirname, '..');
 const ICONS_DIR = path.join(USER_DATA, 'icons');
 const APP_ICON_DIR = path.join(ICONS_DIR, 'app');
-// Written by versions that let people pick one of four icons; its presence means the
-// shortcuts may still show the picked one.
-const LEGACY_PREF_FILE = path.join(USER_DATA, 'icon-preference.json');
 
 function copyDir(src, dest) {
     try {
@@ -67,121 +63,20 @@ function buildMultiSizeIcon(iconDir) {
     return img;
 }
 
-/** Whether this install once showed another icon, which its shortcuts may still have. */
-function hadOtherIcon() {
-    try {
-        if (!fs.existsSync(LEGACY_PREF_FILE)) return false;
-        const { icon } = JSON.parse(fs.readFileSync(LEGACY_PREF_FILE, 'utf8'));
-        return icon !== 'voice-wave';
-    } catch {
-        return true;
-    } finally {
-        try { fs.rmSync(LEGACY_PREF_FILE, { force: true }); } catch {}
-    }
-}
-
 /**
  * Puts the app icon where the system looks for it: the Windows .ico our shortcuts point
- * at, and the AppImage's desktop entry. Shortcuts that showed a different icon are
- * pointed back at it once.
+ * at, and the AppImage's desktop entry.
  */
 function applyIcon() {
-    const { mainWindow } = state;
-    const migrate = hadOtherIcon();
-
-    // On Windows, .ico files trigger the LoadImage Win32 API path which correctly
-    // extracts per-size HICONs. PNG-based buildMultiSizeIcon is ignored for HICON
-    // generation — addRepresentation doesn't affect GetHICON().
-    if (mainWindow && !mainWindow.isDestroyed() && migrate) {
-        const icon = process.platform === 'win32'
-            ? nativeImage.createFromPath(path.join(APP_ICON_DIR, 'icon.ico'))
-            : buildMultiSizeIcon(APP_ICON_DIR);
-        if (icon && !icon.isEmpty()) mainWindow.setIcon(icon);
-    }
-
-    // Windows: the .ico in userData is what updated shortcuts point at (same approach
-    // as AyuGram: write .ico, update .lnk IconLocation, then SHChangeNotify).
     if (process.platform === 'win32') {
         const srcIco = path.join(APP_ICON_DIR, 'icon.ico');
         const fixedIco = path.join(USER_DATA, 'app-icon.ico');
         if (fs.existsSync(srcIco)) {
             try { fs.copyFileSync(srcIco, fixedIco); } catch {}
         }
-        if (migrate) updateWindowsShortcutIcons(fixedIco);
     }
 
     if (IS_LINUX) installLinuxDesktopIcon(APP_ICON_DIR);
-}
-
-/**
- * Find all Lala .lnk shortcuts (Start Menu, Desktop) and update their icon
- * to point to the given .ico path. Uses shell.readShortcutLink/writeShortcutLink
- * which is Windows-only. After updating, the new icon appears on next launch
- * (or immediately if Windows refreshes its icon cache).
- */
-function updateWindowsShortcutIcons(icoPath) {
-    if (process.platform !== 'win32' || !fs.existsSync(icoPath)) return;
-
-    const shortcutDirs = [];
-
-    // Start Menu shortcuts (per-user + all-users)
-    const appData = process.env.APPDATA;
-    const programData = process.env.PROGRAMDATA || process.env.ALLUSERSPROFILE;
-    if (appData) {
-        shortcutDirs.push(path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'));
-    }
-    if (programData) {
-        shortcutDirs.push(path.join(programData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'));
-    }
-
-    // Desktop shortcuts (per-user + public)
-    const userProfile = process.env.USERPROFILE;
-    const publicDir = process.env.PUBLIC;
-    if (userProfile) {
-        shortcutDirs.push(path.join(userProfile, 'Desktop'));
-    }
-    if (publicDir) {
-        shortcutDirs.push(path.join(publicDir, 'Desktop'));
-    }
-
-    // Taskbar pinned shortcuts
-    if (appData) {
-        shortcutDirs.push(path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar'));
-    }
-
-    let updated = 0;
-    for (const dir of shortcutDirs) {
-        try {
-            if (!fs.existsSync(dir)) continue;
-            const files = fs.readdirSync(dir);
-            for (const file of files) {
-                if (!file.endsWith('.lnk')) continue;
-                // Match "Lala.lnk" or any .lnk whose target points to our exe
-                const lnkPath = path.join(dir, file);
-                try {
-                    const details = shell.readShortcutLink(lnkPath);
-                    const target = (details.target || '').toLowerCase();
-                    const isLala = file.toLowerCase().includes('lala') ||
-                        target.includes('lala') ||
-                        target === process.execPath.toLowerCase();
-                    if (!isLala) continue;
-
-                    shell.writeShortcutLink(lnkPath, 'update', {
-                        icon: icoPath,
-                        iconIndex: 0,
-                    });
-                    updated++;
-                } catch {}
-            }
-        } catch {}
-    }
-
-    // Notify Windows Shell to refresh icon cache (same approach as AyuGram).
-    // SHChangeNotify(SHCNE_ASSOCCHANGED) is the proper Win32 API for this.
-    // Called via PowerShell -EncodedCommand to avoid command-line escaping issues.
-    const psCmd = 'Add-Type \'using System;using System.Runtime.InteropServices;public class S{[DllImport("shell32.dll")]public static extern void SHChangeNotify(int w,uint u,IntPtr a,IntPtr b);}\';[S]::SHChangeNotify(0x08000000,0,[IntPtr]::Zero,[IntPtr]::Zero)';
-    const encoded = Buffer.from(psCmd, 'utf16le').toString('base64');
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], () => {});
 }
 
 function installLinuxDesktopIcon(iconDir) {
@@ -221,38 +116,6 @@ function installLinuxDesktopIcon(iconDir) {
     const hicolorDir = path.join(home, '.local', 'share', 'icons', 'hicolor');
     execFile('gtk-update-icon-cache', ['-f', '-t', hicolorDir], () => {});
     execFile('update-desktop-database', [appsDir], () => {});
-}
-
-/**
- * Self-heal: older versions wrote a user-level .desktop override on every
- * launch regardless of install type. On RPM installs it shadows the package's
- * /usr/share/applications entry, and after an upgrade/relayout its absolute
- * Exec path points at a binary that no longer exists — the app disappears
- * from GNOME. Remove the override if it's ours and either duplicates a
- * system-installed entry or points at a missing binary. Best-effort.
- */
-function removeStaleDesktopOverride() {
-    if (!IS_LINUX || INSTALL_CHANNEL === 'appimage') return;
-
-    const appsDir = path.join(os.homedir(), '.local', 'share', 'applications');
-    const overridePath = path.join(appsDir, 'lala-desktop.desktop');
-    try {
-        if (!fs.existsSync(overridePath)) return;
-        const content = fs.readFileSync(overridePath, 'utf8');
-        // Only touch files we wrote ourselves.
-        if (!content.includes('StartupWMClass=lala-desktop')) return;
-
-        const execLine = content.split('\n').find(line => line.startsWith('Exec='));
-        const quoted = execLine && execLine.match(/^Exec="([^"]+)"/);
-        const binary = quoted ? quoted[1] : (execLine ? execLine.slice(5).split(' ')[0] : null);
-
-        const binaryMissing = !binary || !fs.existsSync(binary);
-        const shadowsSystemEntry = fs.existsSync('/usr/share/applications/lala-desktop.desktop');
-        if (binaryMissing || shadowsSystemEntry) {
-            fs.unlinkSync(overridePath);
-            execFile('update-desktop-database', [appsDir], () => {});
-        }
-    } catch { /* best-effort */ }
 }
 
 // ─── Window and Tray Icons ───────────────────────────────────────────────────
@@ -323,7 +186,6 @@ function getTrayIcon() {
 
 module.exports = {
     ensureIconsExtracted,
-    removeStaleDesktopOverride,
     applyIcon,
     getInitialWindowIcon,
     getTrayIcon,

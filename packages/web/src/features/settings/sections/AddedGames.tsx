@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import type { AddedGame } from '../../../types/electron';
 
 /** Game names are kept to this, as the server keeps them (packages/api/src/lib/profile.ts). */

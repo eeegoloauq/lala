@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../lib/i18n';
 import { parseMarkup, type MarkupNode } from '../lib/chatMarkup';
 import { useKnownName } from '../lib/presence';
 import { openProfile } from '../lib/profileCard';

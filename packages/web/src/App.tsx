@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from './lib/i18n';
 import './lib/i18n';
 import { ChannelSidebar } from './features/channels';
 import { RoomView } from './features/room';
@@ -24,7 +24,7 @@ import { usePersistedVolumes } from './hooks/usePersistedVolumes';
 import type { NewRoom } from './lib/types';
 import { deriveRoomKeys, newRoomSalt } from './lib/roomKeys';
 import { MAX_NAME_LENGTH } from './lib/constants';
-import { getMyAvatar, saveMyAvatar, clearMyAvatar, dropLegacyAvatarCache } from './lib/avatarUtils';
+import { getMyAvatar, saveMyAvatar, clearMyAvatar } from './lib/avatarUtils';
 import { deleteAvatar, uploadAvatar } from './lib/api';
 import { usePublishAvatars } from './hooks/usePublishAvatars';
 import { saveRoomPassword, getRoomPassword } from './lib/passwords';
@@ -78,12 +78,11 @@ export default function App() {
         setMyAvatar(dataUrl);
     }, []);
     // The server drops an avatar unused for 90 days (or loses Redis); this device then
-    // uploads its copy again. Also moves avatars set before they were kept on the server.
+    // uploads its copy again.
     const avatarChecked = useRef(false);
     useEffect(() => {
         if (!me || avatarChecked.current) return;
         avatarChecked.current = true;
-        dropLegacyAvatarCache();
         const local = getMyAvatar();
         if (local && !me.avatar) uploadAvatar(local).catch(err => console.warn('[App] Uploading the avatar failed:', err));
     }, [me]);

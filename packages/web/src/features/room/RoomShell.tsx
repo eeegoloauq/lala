@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import type { TransitionEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { useTracks, RoomAudioRenderer, useLocalParticipant, useLocalParticipantPermissions, useRoomContext, useParticipants, useConnectionState, useConnectionQualityIndicator } from '@livekit/components-react';
 import { isTrackReference } from '@livekit/components-react';
 import { ConnectionQuality, ConnectionState, Track } from 'livekit-client';

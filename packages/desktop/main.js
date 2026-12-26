@@ -47,7 +47,7 @@ if (process.platform === 'linux') {
 const { IS_MAC } = require('./main/constants');
 const { state } = require('./main/state');
 const { setupPermissionHandlers } = require('./main/trust');
-const { ensureIconsExtracted, removeStaleDesktopOverride, applyIcon } = require('./main/icons');
+const { ensureIconsExtracted, applyIcon } = require('./main/icons');
 const { createWindow, saveWindowState, setupDownloadHandler } = require('./main/window');
 const { createTray, clearBadge } = require('./main/tray');
 const { setupScreenShareHandler, registerScreenShareIpc, clearPendingScreenShare } = require('./main/screen-share');
@@ -65,7 +65,6 @@ if (!gotLock) {
 
 app.whenReady().then(() => {
     ensureIconsExtracted();
-    removeStaleDesktopOverride();
     setupCrashHandling();
     registerIpcHandlers();
     registerScreenShareIpc();

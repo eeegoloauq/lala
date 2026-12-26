@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { SettingsIcon, RenameIcon, ProfileIcon, OutIcon } from '../icons/Icons';
 import { moveErrorMessage, type MoveTarget } from '../../../lib/moving';
 import { errorMessage } from '../../../lib/errorMessage';

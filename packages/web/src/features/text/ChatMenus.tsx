@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { ChatMessage } from '../../lib/types';
 import { NOTIFY_LEVELS, setNotifyLevel, useNotifyLevel } from '../../lib/chatNotify';
 import { markRead, removeMessage, toggleReaction, togglePin } from '../../lib/textChat';

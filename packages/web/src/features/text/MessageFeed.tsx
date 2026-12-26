@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, lazy, Suspense, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { ChatAttachment, ChatMessage } from '../../lib/types';
 import { jumpTo, loadOlder, markRead, mentionsOf, openChannel, removeMessage, retryChannel, toggleReaction, togglePin, useFocusTarget, useHistory } from '../../lib/textChat';
 import { plainText } from '../../lib/chatMarkup';

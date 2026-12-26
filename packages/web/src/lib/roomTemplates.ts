@@ -1,4 +1,4 @@
-import { secureGet, secureSet, secureRemove } from './secureStore';
+import { secureGet, secureSet } from './secureStore';
 
 export interface RoomTemplate {
     name: string;
@@ -32,10 +32,6 @@ export function saveTemplate(t: Omit<RoomTemplate, 'lastVisited'>): void {
 export function removeTemplate(name: string): void {
     const templates = getTemplates().filter(x => x.name !== name);
     secureSet(STORAGE_KEY, JSON.stringify(templates));
-}
-
-export function clearTemplates(): void {
-    secureRemove(STORAGE_KEY);
 }
 
 /** Drop stored passwords from all templates (keeps the templates themselves). */

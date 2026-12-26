@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { RoomInfo } from '../../lib/types';
 import { useLiveRoomParticipants } from '../../lib/roomStatusStore';
 import { useCopyInvite } from '../channels/useCopyInvite';

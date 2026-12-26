@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { useDismiss } from '../../hooks/useDismiss';
 import { avatarColorForIdentity } from '../../lib/avatarUtils';
 import { isBotIdentity } from '../../lib/bots';

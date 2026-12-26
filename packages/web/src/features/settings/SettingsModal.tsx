@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { AppSettings } from './types';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { IS_ELECTRON as isElectron, IS_TOUCH as isTouchDevice } from '../../lib/env';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { useLocalParticipant } from '@livekit/components-react';
 import type { Participant } from 'livekit-client';
 import { ParticipantTile } from '../VideoGrid/ParticipantTile';

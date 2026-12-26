@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { agreeToRules, useRules } from '../../lib/textChat';
 import { ChatText } from '../../ui/ChatText';
 import { useMeContext } from '../../lib/meContext';

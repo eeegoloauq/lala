@@ -84,15 +84,3 @@ export function avatarUrl(identity: string, version: string | undefined): string
     if (IS_DEMO) return demoAvatars?.(identity);
     return version && VERSION.test(version) ? `/api/avatars/${encodeURIComponent(identity)}?v=${version}` : undefined;
 }
-
-/** Avatars used to be cached here as `lala_av_<identity>`; the browser's HTTP cache does that now. */
-export function dropLegacyAvatarCache(): void {
-    try {
-        const keys: string[] = [];
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key?.startsWith('lala_av_')) keys.push(key);
-        }
-        for (const key of keys) localStorage.removeItem(key);
-    } catch { /* storage unavailable: nothing to drop */ }
-}
