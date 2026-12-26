@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { searchMessages } from '../../lib/api';
 import { jumpTo } from '../../lib/textChat';
-import { usePresence } from '../../lib/presence';
+import { useNameResolver } from '../../lib/presence';
 import { avatarColorForIdentity } from '../../lib/avatarUtils';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -238,7 +238,7 @@ function SearchResultsList({
     onRetry: () => void;
 }) {
     const { t } = useTranslation();
-    const presence = usePresence();
+    const resolveName = useNameResolver();
 
     return (
         <div className="tc-pins-list">
@@ -253,7 +253,7 @@ function SearchResultsList({
                 <p className="tc-pins-empty">{t('chat.searchEmpty')}</p>
             )}
             {!results.loading && !results.error && results.messages.map(m => {
-                const name = presence?.get(m.identity)?.name ?? m.name;
+                const name = resolveName(m.identity) ?? m.name;
                 return (
                     <div
                         key={m.id}

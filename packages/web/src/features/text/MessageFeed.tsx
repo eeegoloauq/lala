@@ -7,19 +7,19 @@ import { plainText } from '../../lib/chatMarkup';
 import { setViewingChannel } from '../../lib/chatNotify';
 import { avatarColorForIdentity } from '../../lib/avatarUtils';
 import { useAvatarForIdentity } from '../../lib/roomStatusStore';
-import { usePresence } from '../../lib/presence';
+import { useKnownName, useNameResolver } from '../../lib/presence';
 import { openProfile } from '../../lib/profileCard';
 import { isBotIdentity } from '../../lib/bots';
 import { useDismiss } from '../../hooks/useDismiss';
 import { BotBadge } from '../../ui/BotBadge';
 import { ChatText } from '../../ui/ChatText';
 import { DelayedLoading } from '../../ui/DelayedLoading';
-import { ImageLightbox } from '../room/ChatPanel/ImageLightbox';
+import { ImageLightbox } from '../chat/ImageLightbox';
 import { Attachment } from './Attachment';
 import { MessageMenu } from './ChatMenus';
 import { useLongPress } from '../../hooks/useLongPress';
 
-const EmojiPicker = lazy(() => import('../room/ChatPanel/EmojiPicker').then(m => ({ default: m.EmojiPicker })));
+const EmojiPicker = lazy(() => import('../chat/EmojiPicker').then(m => ({ default: m.EmojiPicker })));
 
 /** Messages from one person this close together share one header. */
 const GROUP_GAP_MS = 7 * 60_000;
@@ -31,8 +31,6 @@ interface MessageFeedProps {
     myIdentity?: string;
     /** Admins may delete anyone's message. */
     isAdmin: boolean;
-    /** The narrow layout of a call's side panel. */
-    compact?: boolean;
     /** Starts an answer to the message; absent where we can't write. */
     onReply?: (message: ChatMessage) => void;
 }
@@ -42,7 +40,7 @@ interface MessageFeedProps {
  * view, keeping what is on screen in place; at the bottom the list stays there while
  * content changes size (a picture or a font loading).
  */
-export function MessageFeed({ channel, myIdentity, isAdmin, compact = false, onReply }: MessageFeedProps) {
+export function MessageFeed({ channel, myIdentity, isAdmin, onReply }: MessageFeedProps) {
     const { t } = useTranslation();
     const history = useHistory(channel);
     const listRef = useRef<HTMLDivElement>(null);
@@ -160,7 +158,7 @@ export function MessageFeed({ channel, myIdentity, isAdmin, compact = false, onR
     };
 
     return (
-        <div className={`tc-feed${compact ? ' tc-feed-compact' : ''}`}>
+        <div className="tc-feed">
             <div className="tc-list" ref={listRef} role="log" aria-live="polite" aria-relevant="additions">
                 <div ref={itemsRef}>
                 <div ref={topRef} className="tc-top">
@@ -227,8 +225,8 @@ interface MessageRowProps {
 const MessageRow = memo(function MessageRow({ message, continued, myIdentity, canDelete, canPin, onReply, onOpenImage }: MessageRowProps) {
     const { t } = useTranslation();
     const avatar = useAvatarForIdentity(message.identity);
-    // The name they have now; the one they sent with if they're no longer known.
-    const name = usePresence()?.get(message.identity)?.name ?? message.name;
+    // The name they have now (person or bot); the one they sent with if no longer known.
+    const name = useKnownName(message.identity) ?? message.name;
     const [picker, setPicker] = useState<DOMRect | null>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -338,11 +336,11 @@ const MessageRow = memo(function MessageRow({ message, continued, myIdentity, ca
 /** The line above an answer: what it answers. A click goes there, loading back to it if needed. */
 function ReplyLine({ channel, reply }: { channel: string; reply: NonNullable<ChatMessage['reply']> }) {
     const { t } = useTranslation();
-    const presence = usePresence();
+    const resolveName = useNameResolver();
     const avatar = useAvatarForIdentity(reply.identity);
     const [gone, setGone] = useState(false);
-    const name = presence?.get(reply.identity)?.name ?? reply.name;
-    const text = plainText(reply.text, id => presence?.get(id)?.name ?? t('chat.unknownPerson'));
+    const name = resolveName(reply.identity) ?? reply.name;
+    const text = plainText(reply.text, id => resolveName(id) ?? t('chat.unknownPerson'));
     return (
         <button
             type="button"
@@ -361,14 +359,14 @@ function ReplyLine({ channel, reply }: { channel: string; reply: NonNullable<Cha
 
 function Reactions({ message, myIdentity, onToggle, onAdd }: { message: ChatMessage; myIdentity?: string; onToggle: (emoji: string) => void; onAdd: (rect: DOMRect) => void }) {
     const { t } = useTranslation();
-    const presence = usePresence();
+    const resolveName = useNameResolver();
     const entries = Object.entries(message.reactions ?? {}).filter(([, who]) => who.length > 0);
     if (!entries.length) return null;
     return (
         <div className="tc-reactions">
             {entries.map(([emoji, who]) => {
                 const mine = !!myIdentity && who.includes(myIdentity);
-                const names = who.map(id => id === myIdentity ? t('sidebar.you') : presence?.get(id)?.name ?? '?').join(', ');
+                const names = who.map(id => id === myIdentity ? t('sidebar.you') : resolveName(id) ?? '?').join(', ');
                 return (
                     <button
                         key={emoji}

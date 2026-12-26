@@ -168,14 +168,17 @@ export function useRooms() {
             // Fetch on every room change event from LiveKit webhook
             es.addEventListener('rooms_updated', () => fetchRooms());
 
-            // Re-fetch when SSE reconnects (may have missed events while disconnected)
-            // Server sends custom 'connected' event on each new SSE connection
+            // Re-fetch when SSE reconnects (may have missed events while disconnected).
+            // The initial `connected` event immediately follows /api/bootstrap or the
+            // mount fetch, so only subsequent reconnects need to resync.
             es.addEventListener('connected', () => {
                 retryAttempt = 0;
                 clearDown();
-                fetchRooms();
-                presenceChanged();
-                if (connectedOnce) resyncChat();
+                if (connectedOnce) {
+                    fetchRooms();
+                    presenceChanged();
+                    resyncChat();
+                }
                 connectedOnce = true;
             });
 

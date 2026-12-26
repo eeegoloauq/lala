@@ -18,7 +18,7 @@ import { useSidebarShortcut } from './hooks/useSidebarShortcut';
 import { PeopleIcon, SidebarIcon } from './features/room/icons/Icons';
 import { PeoplePanel } from './features/people/PeoplePanel';
 import { usePresenceSync } from './hooks/usePresenceSync';
-import { usePresence } from './lib/presence';
+import { useBots, usePresence } from './lib/presence';
 import { useDisplayName } from './hooks/useDisplayName';
 import { usePersistedVolumes } from './hooks/usePersistedVolumes';
 import type { NewRoom } from './lib/types';
@@ -116,6 +116,7 @@ export default function App() {
     // narrower ones start without it, and phones open it as a drawer over the page.
     // A server without presence has no list and no button for it.
     const presenceList = usePresence();
+    const botsList = useBots();
     const hasPresence = !gated && presenceList !== null;
     const isWide = useMediaQuery('(min-width: 1100px)');
     const [peopleOpen, setPeopleOpen] = useState(false);
@@ -208,9 +209,9 @@ export default function App() {
             doNotDisturb: myStatus === 'dnd',
             open: (id) => handleOpenText({ kind: 'chat', id }),
             channelName: (id) => channels?.find(c => c.id === id)?.name,
-            personName: (id) => presenceList?.get(id)?.name,
+            personName: (id) => presenceList?.get(id)?.name ?? botsList?.get(id)?.name,
         });
-    }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList]);
+    }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList, botsList]);
 
     const handleLeave = useCallback(() => {
         const leaving = callRoomId ?? route.roomId;

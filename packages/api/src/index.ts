@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { createTokenRouter } from './routes/token';
 import { createRoomsRouter } from './routes/rooms';
@@ -49,11 +48,22 @@ const app = express();
 app.set('trust proxy', 1);
 const port = parseInt(process.env.API_PORT || '3001', 10);
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000').split(',').map(o => o.trim());
-app.use(cors({
-    origin: allowedOrigins,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-}));
+const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000').split(',').map(o => o.trim()).filter(Boolean));
+app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.vary('Origin');
+    }
+    if (req.method === 'OPTIONS') {
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE');
+        const reqHeaders = req.headers['access-control-request-headers'];
+        if (reqHeaders) res.setHeader('Access-Control-Allow-Headers', reqHeaders);
+        res.status(204).end();
+        return;
+    }
+    next();
+});
 
 const limiter = (max: number, skip?: (req: express.Request) => boolean) => rateLimit({
     windowMs: 15 * 1000,

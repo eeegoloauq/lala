@@ -9,7 +9,7 @@ import { FocusLayout } from './FocusLayout/FocusLayout';
 import { ControlBar } from './ControlBar/ControlBar';
 import { ChatPanel, DESKTOP_CHAT_QUERY } from './ChatPanel/ChatPanel';
 import type { ChatPlacement } from './ChatPanel/ChatPanel';
-import type { MentionCandidate } from './ChatPanel/composerTools';
+import type { MentionCandidate } from '../chat/composerTools';
 import { useMicSound, useTalkingWhileMuted } from './hooks/useMicSounds';
 import { playMuteSound, playUnmuteSound } from '../../lib/sounds';
 import { useIosAudioKeepAlive } from './hooks/useIosAudioKeepAlive';

@@ -68,6 +68,15 @@ async function allowedCaller(req: Request, res: Response): Promise<string | unde
     return identity;
 }
 
+export async function listPresenceForIdentity(identity: string): Promise<PresenceResponse> {
+    const { users, online, states, banned, avatars, bots } = await listData();
+    const people = buildPresenceList({ online, states, users, banned, caller: identity });
+    return {
+        people: people.map(p => ({ ...p, avatar: avatars.get(p.identity) })),
+        bots,
+    };
+}
+
 /**
  * GET /api/presence: everyone online and the config's members who aren't (PresenceResponse).
  * PUT /api/presence: the caller's status, name and profile; also the heartbeat that keeps them online.
@@ -87,13 +96,7 @@ export function createPresenceRouter(): Router {
     router.get('/', async (req, res) => {
         const identity = await allowedCaller(req, res);
         if (!identity) return;
-        const { users, online, states, banned, avatars, bots } = await listData();
-        const people = buildPresenceList({ online, states, users, banned, caller: identity });
-        const response: PresenceResponse = {
-            people: people.map(p => ({ ...p, avatar: avatars.get(p.identity) })),
-            bots,
-        };
-        res.json(response);
+        res.json(await listPresenceForIdentity(identity));
     });
 
     router.put('/', async (req, res) => {

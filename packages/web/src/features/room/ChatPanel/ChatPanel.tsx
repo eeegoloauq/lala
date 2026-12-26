@@ -1,12 +1,13 @@
-import { useState, useRef } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_FILE_SIZE, formatFileSize } from '../../../lib/fileTransfer';
 import { useTimedValue } from '../../../hooks/useTimedValue';
 import { MessageList, type ChatEntry } from './MessageList';
-import { ChatComposer } from './ChatComposer';
+import { ChatComposer } from '../../chat/ChatComposer';
 import { useFloatingPanel, RESIZE_DIRS } from './useFloatingPanel';
-import { useStagedFiles } from './useStagedFiles';
-import type { MentionCandidate, StagedFile } from './composerTools';
+import { useStagedFiles } from '../../chat/useStagedFiles';
+import { useFileDrop } from '../../chat/useFileDrop';
+import type { MentionCandidate, StagedFile } from '../../chat/composerTools';
 import './chat-panel.css';
 
 /** Below this width the chat stays the existing floating/fullscreen overlay; at or above it, chat docks as a proper reflowing column. */
@@ -39,19 +40,18 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
     const overlay = placement === 'overlay';
     const { startDrag, startResize } = useFloatingPanel(panelRef, overlay);
     const [fileError, showFileError] = useTimedValue<string>(5000);
-    const [dragActive, setDragActive] = useState(false);
-    // Counted so enter/leave pairs bubbling from child elements don't make the drop overlay flicker.
-    const dragDepth = useRef(0);
 
     const staged = useStagedFiles();
     const tooLarge = () => showFileError(t('chat.fileTooLarge', { max: formatFileSize(MAX_FILE_SIZE) }));
     // Files wait in the composer's tray; ones over the cap never get there.
     const stageFiles = onSendFile && ((files: Iterable<File>) => {
-        const fitting = Array.from(files).filter(f => f.size <= MAX_FILE_SIZE);
-        if (fitting.length < Array.from(files).length) tooLarge();
+        const list = Array.from(files);
+        const fitting = list.filter(f => f.size <= MAX_FILE_SIZE);
+        if (fitting.length < list.length) tooLarge();
         staged.add(fitting);
     });
     const stagedFiles = stageFiles && { ...staged, add: stageFiles };
+    const { dragging: dragActive, ...dropHandlers } = useFileDrop(stageFiles);
 
     // The text goes as a chat message, then each file as its own transfer.
     const sendWithFiles = async (text: string, files: StagedFile[]) => {
@@ -63,32 +63,11 @@ export function ChatPanel({ entries, send, isSending, localIdentity, mayChat, on
         }
     };
 
-    const draggingFiles = (e: React.DragEvent) => !!stageFiles && e.dataTransfer.types.includes('Files');
-
     return (
         <div
             ref={panelRef}
             className={`cp-panel${overlay ? ' cp-overlay' : ''}`}
-            onDragEnter={(e) => {
-                if (!draggingFiles(e)) return;
-                e.preventDefault();
-                dragDepth.current += 1;
-                setDragActive(true);
-            }}
-            onDragOver={(e) => { if (draggingFiles(e)) e.preventDefault(); }}
-            onDragLeave={(e) => {
-                if (!draggingFiles(e)) return;
-                e.preventDefault();
-                dragDepth.current = Math.max(0, dragDepth.current - 1);
-                if (dragDepth.current === 0) setDragActive(false);
-            }}
-            onDrop={(e) => {
-                if (!stageFiles) return;
-                e.preventDefault();
-                dragDepth.current = 0;
-                setDragActive(false);
-                if (e.dataTransfer.files.length) stageFiles(e.dataTransfer.files);
-            }}
+            {...dropHandlers}
         >
             {dragActive && (
                 <div className="cp-dropzone">

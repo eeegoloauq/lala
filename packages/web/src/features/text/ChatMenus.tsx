@@ -6,7 +6,7 @@ import { NOTIFY_LEVELS, setNotifyLevel, useNotifyLevel } from '../../lib/chatNot
 import { markRead, removeMessage, toggleReaction, togglePin } from '../../lib/textChat';
 import { plainText } from '../../lib/chatMarkup';
 import { getRecentEmoji } from '../../lib/emoji';
-import { usePresence } from '../../lib/presence';
+import { useNameResolver } from '../../lib/presence';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useMenuPosition } from '../../hooks/useMenuPosition';
 import { CheckIcon } from '../room/icons/Icons';
@@ -57,7 +57,7 @@ export function MessageMenu({ message, x, y, myIdentity, canDelete, canPin, onRe
     onReply?: (message: ChatMessage) => void; onMoreReactions: () => void; onClose: () => void;
 }) {
     const { t } = useTranslation();
-    const presence = usePresence();
+    const resolveName = useNameResolver();
     const { ref, style } = useMenuPosition(x, y);
     const [confirmDelete, setConfirmDelete] = useState(false);
     useDismiss(ref, onClose);
@@ -66,7 +66,7 @@ export function MessageMenu({ message, x, y, myIdentity, canDelete, canPin, onRe
     const react = (emoji: string) => { toggleReaction(message.channel, message, emoji).catch(() => {}); onClose(); };
     const copy = () => {
         // Mentions copy as names; the rest keeps its formatting marks, so it pastes back the same.
-        const text = message.text.replace(/<@([A-Za-z0-9_-]{1,64})>/g, (_, id: string) => `@${presence?.get(id)?.name ?? id}`);
+        const text = message.text.replace(/<@([A-Za-z0-9_-]{1,64})>/g, (_, id: string) => `@${resolveName(id) ?? id}`);
         navigator.clipboard?.writeText(text || plainText(message.text, () => '')).catch(() => {});
         onClose();
     };

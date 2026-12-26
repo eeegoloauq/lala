@@ -112,116 +112,6 @@
     background: var(--border-color);
 }
 
-.tc-msg {
-    position: relative;
-    display: flex;
-    gap: 12px;
-    padding: 4px 20px 2px;
-    margin-top: 8px;
-}
-
-.tc-msg-continued {
-    margin-top: 0;
-    padding-top: 1px;
-}
-
-.tc-msg:hover,
-.tc-msg-active {
-    background: var(--bg-hover);
-}
-
-.tc-msg-mention {
-    background: color-mix(in srgb, var(--color-warning) 9%, transparent);
-    box-shadow: inset 2px 0 0 var(--color-warning);
-}
-
-.tc-msg-mention:hover {
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-}
-
-.tc-msg-gutter {
-    width: 40px;
-    flex-shrink: 0;
-    display: flex;
-    justify-content: center;
-}
-
-.tc-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--avatar-radius);
-    border: none;
-    padding: 0;
-    overflow: hidden;
-    color: white;
-    font-weight: 700;
-    font-size: 15px;
-    cursor: pointer;
-}
-
-.tc-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.tc-msg-time-inline {
-    visibility: hidden;
-    font-size: 10.5px;
-    color: var(--text-muted);
-    line-height: 22px;
-    white-space: nowrap;
-}
-
-.tc-msg:hover .tc-msg-time-inline {
-    visibility: visible;
-}
-
-.tc-msg-body {
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-}
-
-.tc-msg-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
-}
-
-.tc-msg-name {
-    font: inherit;
-    font-size: 14.5px;
-    font-weight: 650;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-}
-
-.tc-msg-name:hover {
-    text-decoration: underline;
-}
-
-.tc-msg-time {
-    font-size: 11px;
-    color: var(--text-muted);
-}
-
-.tc-msg-text {
-    font-size: 14.5px;
-    line-height: 1.45;
-    color: var(--text-primary);
-    word-break: break-word;
-    white-space: pre-wrap;
-    max-width: 100%;
-}
-
 /* ─── Hover actions ─── */
 .tc-msg-actions {
     position: absolute;
@@ -497,39 +387,6 @@
     cursor: not-allowed;
 }
 
-/* ─── In a call's side panel ─── */
-.tc-view-compact {
-    background: transparent;
-}
-
-.tc-view-compact .tc-msg {
-    padding: 4px 12px 2px;
-    gap: 9px;
-}
-
-.tc-view-compact .tc-msg-gutter,
-.tc-view-compact .tc-avatar {
-    width: 30px;
-}
-
-.tc-view-compact .tc-avatar {
-    height: 30px;
-    font-size: 12px;
-}
-
-.tc-view-compact .tc-msg-name,
-.tc-view-compact .tc-msg-text {
-    font-size: 13.5px;
-}
-
-.tc-view-compact .tc-msg-actions {
-    right: 10px;
-}
-
-.tc-view-compact .tc-composer {
-    padding: 0 0 4px;
-}
-
 /* ─── Rules: one message from the server, laid out like any chat ─── */
 .tc-rules-list {
     flex: 1;
@@ -693,11 +550,6 @@
     border-left: 2px solid var(--border-color);
     border-top: 2px solid var(--border-color);
     border-top-left-radius: 6px;
-}
-
-.tc-view-compact .tc-reply {
-    --reply-indent: 39px;
-    --reply-curve-x: 15px;
 }
 
 .tc-reply-avatar {

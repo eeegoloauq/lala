@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GROUPS, loadNames } from 'virtual:lala-emoji';
-import { getRecentEmoji, addRecentEmoji } from '../../../lib/emoji';
+import { getRecentEmoji, addRecentEmoji } from '../../lib/emoji';
 import './emoji-picker.css';
 
 interface EmojiPickerProps {

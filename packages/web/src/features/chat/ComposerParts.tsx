@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import type { FormatKind } from '../../../lib/chatMarkup';
-import { avatarColorForIdentity } from '../../../lib/avatarUtils';
-import { useAvatarForIdentity } from '../../../lib/roomStatusStore';
-import { WithStatus } from '../../../ui/StatusDot';
-import { formatFileSize } from '../../../lib/fileTransfer';
-import '../../../ui/panel.css';
+import type { FormatKind } from '../../lib/chatMarkup';
+import { avatarColorForIdentity } from '../../lib/avatarUtils';
+import { useAvatarForIdentity } from '../../lib/roomStatusStore';
+import { WithStatus } from '../../ui/StatusDot';
+import { formatFileSize } from '../../lib/fileTransfer';
+import '../../ui/panel.css';
 import { MENTIONS_ID, mentionOptionId, type MentionCandidate, type StagedFile } from './composerTools';
 
 /**

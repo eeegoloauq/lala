@@ -8,11 +8,11 @@ import { isBotIdentity, parseBotCard } from '../../../lib/bots';
 import type { BotCard } from '../../../lib/types';
 import { BotCardView } from './BotCardView';
 import { BotBadge } from '../../../ui/BotBadge';
-import { ImageLightbox } from './ImageLightbox';
+import { ImageLightbox } from '../../chat/ImageLightbox';
 import { ChatText } from '../../../ui/ChatText';
 import { useAvatarForIdentity } from '../../../lib/roomStatusStore';
 import { openProfile } from '../../../lib/profileCard';
-import '../../text/text-chat.css';
+import '../../chat/chat-shared.css';
 
 export type ChatEntry =
     | { kind: 'chat'; msg: ReceivedChatMessage }

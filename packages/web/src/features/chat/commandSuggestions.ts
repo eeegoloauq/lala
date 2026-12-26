@@ -1,4 +1,4 @@
-import type { BotCommand } from '../../../lib/types';
+import type { BotCommand } from '../../lib/types';
 
 export interface Suggestion extends BotCommand {
     bot: string;

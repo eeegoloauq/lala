@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDismiss } from '../../../hooks/useDismiss';
-import { useTimedValue } from '../../../hooks/useTimedValue';
-import { requestChatDraft, useBotsInRoom, useChatDraft } from '../../../lib/roomStatusStore';
+import { useDismiss } from '../../hooks/useDismiss';
+import { useTimedValue } from '../../hooks/useTimedValue';
+import { requestChatDraft, useBotsInRoom, useChatDraft } from '../../lib/roomStatusStore';
 import { CommandSuggestions } from './CommandSuggestions';
 import { matchCommands, SUGGESTIONS_ID, suggestionId, type Suggestion } from './commandSuggestions';
 import { FormatBar, MentionSuggestions, StagedFiles } from './ComposerParts';
@@ -11,7 +11,8 @@ import {
     type MentionCandidate, type StagedFile,
 } from './composerTools';
 import type { StagedFilesController } from './useStagedFiles';
-import type { BotCommand } from '../../../lib/types';
+import type { BotCommand } from '../../lib/types';
+import './chat-shared.css';
 
 const EmojiPicker = lazy(() => import('./EmojiPicker').then(m => ({ default: m.EmojiPicker })));
 

@@ -1,4 +1,4 @@
-import type { BootstrapResponse, ChannelsResponse, Me, RoomInfo } from './types';
+import type { BootstrapResponse, ChannelsResponse, Me, PresenceResponse, RoomInfo } from './types';
 import { getBootstrap } from './api';
 import { IS_DEMO } from './env';
 
@@ -33,6 +33,10 @@ export function peekBootstrapRooms(): RoomInfo[] | undefined {
 
 export function peekBootstrapChats(): ChannelsResponse | undefined {
     return cached?.chats;
+}
+
+export function peekBootstrapPresence(): PresenceResponse | undefined {
+    return cached?.presence;
 }
 
 /** Drop the startup snapshot after use so retries always hit the network. */

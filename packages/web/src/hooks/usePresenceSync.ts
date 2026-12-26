@@ -3,6 +3,7 @@ import type { PresenceChoice, PresenceProfileUpdate } from '../lib/types';
 import { getPresence, putPresence } from '../lib/api';
 import { ApiError } from '../lib/types';
 import { presenceChanged, setMyStatus, setPresence, shownStatus, usePresenceChanges } from '../lib/presence';
+import { peekBootstrapPresence } from '../lib/bootstrap';
 import { IS_DEMO, IS_ELECTRON } from '../lib/env';
 import { activityUpdate, forgetUploadedImage, setDetectedActivity, useDetectedActivity } from '../lib/activity';
 import { useIdle } from './useIdle';
@@ -96,9 +97,18 @@ export function usePresenceSync(identity: string | undefined, name: string, choi
 
     // A burst of events is one request in flight and at most one after it.
     const changes = usePresenceChanges();
+    const seeded = useRef(false);
     const loading = useRef<Promise<void> | null>(null);
     const stale = useRef(false);
     useEffect(() => {
+        if (!seeded.current && changes === 0) {
+            const boot = peekBootstrapPresence();
+            if (boot) {
+                seeded.current = true;
+                setPresence(boot);
+                return;
+            }
+        }
         if (loading.current) {
             stale.current = true;
             return;
