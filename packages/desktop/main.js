@@ -47,7 +47,7 @@ if (process.platform === 'linux') {
 const { IS_MAC } = require('./main/constants');
 const { state } = require('./main/state');
 const { setupPermissionHandlers } = require('./main/trust');
-const { ensureIconsExtracted, applyIcon } = require('./main/icons');
+const { installAppImageDesktopEntry } = require('./main/icons');
 const { createWindow, saveWindowState, setupDownloadHandler } = require('./main/window');
 const { createTray, clearBadge } = require('./main/tray');
 const { setupScreenShareHandler, registerScreenShareIpc, clearPendingScreenShare } = require('./main/screen-share');
@@ -64,7 +64,6 @@ if (!gotLock) {
 // ─── App Lifecycle ───────────────────────────────────────────────────────────
 
 app.whenReady().then(() => {
-    ensureIconsExtracted();
     setupCrashHandling();
     registerIpcHandlers();
     registerScreenShareIpc();
@@ -76,8 +75,7 @@ app.whenReady().then(() => {
     createTray();
     setupAutoUpdater();
 
-    // Writes the .ico on Windows for shortcuts and the next launch, and the AppImage's desktop icon
-    applyIcon();
+    installAppImageDesktopEntry();
 
     state.mainWindow?.on('focus', clearBadge);
 

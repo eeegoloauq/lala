@@ -16,7 +16,13 @@ files:
   - from: ../web/src/locales
     to: locales
     filter: ["*.json"]
-  - build/**/*
+  - build/icons/16x16.png
+  - build/icons/32x32.png
+  - build/icons/48x48.png
+  - build/icons/64x64.png
+  - build/icons/256x256.png
+  - build/icons/icon.svg
+  - build/tray/*
 
 afterPack: ./scripts/afterPack.js
 
@@ -43,7 +49,7 @@ rpm:
     - "build/app.lala.desktop.metainfo.xml=/usr/share/metainfo/app.lala.desktop.metainfo.xml"
 
 win:
-  icon: build/icons-win
+  icon: build/icon.ico
   target:
     - target: nsis
       arch:

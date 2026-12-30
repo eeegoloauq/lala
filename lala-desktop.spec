@@ -63,6 +63,8 @@ for size in 16 24 32 48 64 128 256 512; do
     install -Dm644 packages/desktop/build/icons/${size}x${size}.png \
         %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/lala-desktop.png
 done
+install -Dm644 packages/desktop/build/icon.svg \
+    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/lala-desktop.svg
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/lala-desktop.desktop
@@ -87,6 +89,7 @@ update-alternatives --remove lala-desktop /opt/Lala/lala-desktop >/dev/null 2>&1
 %{_datadir}/applications/lala-desktop.desktop
 %{_metainfodir}/app.lala.desktop.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/lala-desktop.png
+%{_datadir}/icons/hicolor/scalable/apps/lala-desktop.svg
 
 %changelog
 * Sun Jul 05 2026 Egor Solovyov <eeegoloauq@users.noreply.github.com> - 0.0.23-1
