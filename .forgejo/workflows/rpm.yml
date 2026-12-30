@@ -1,6 +1,4 @@
-# Manual RPM build on the homelab Forgejo runner for testing dev on Fedora
-# before promoting to main. Trigger via UI or:
-#   fj api POST /repos/homelab/lala/actions/workflows/rpm.yml/dispatches -d '{"ref":"dev"}'
+# Manual RPM build for testing dev on Fedora.
 name: rpm
 
 on:
