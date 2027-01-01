@@ -66,17 +66,21 @@ export async function sweepAfk(now = Date.now()): Promise<void> {
     const afkRoom = await getRoom(afk.roomId);
     if (!afkRoom || afkRoom.password) return;
 
-    const states = await listRoomStates();
-    const candidates: AfkCandidate[] = [];
-    for (const room of states) {
-        if (room.id === afk.roomId) continue;
-        const participants = await getRoomService().listParticipants(room.id).catch((err) => {
+    const [states, liveRooms] = await Promise.all([listRoomStates(), getRoomService().listRooms()]);
+    const activeIds = new Set(liveRooms.filter((r) => r.numParticipants > 0).map((r) => r.name));
+    const roomsToCheck = states.filter((r) => r.id !== afk.roomId && activeIds.has(r.id));
+    const lists = await Promise.all(roomsToCheck.map(async (room) => ({
+        roomId: room.id,
+        participants: await getRoomService().listParticipants(room.id).catch((err) => {
             if (isNotFound(err)) return [];
             throw err;
-        });
+        }),
+    })));
+    const candidates: AfkCandidate[] = [];
+    for (const { roomId, participants } of lists) {
         for (const p of participants) {
             if (!isBotIdentity(p.identity)) {
-                candidates.push({ identity: p.identity, name: p.name || p.identity, roomId: room.id });
+                candidates.push({ identity: p.identity, name: p.name || p.identity, roomId });
             }
         }
     }

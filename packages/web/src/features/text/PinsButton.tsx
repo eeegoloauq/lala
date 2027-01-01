@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { jumpTo, loadPins, usePins } from '../../lib/textChat';
-import { usePresence } from '../../lib/presence';
+import { useNameResolver } from '../../lib/presence';
 import { avatarColorForIdentity } from '../../lib/avatarUtils';
 import { useDismiss } from '../../hooks/useDismiss';
 import { ChatText } from '../../ui/ChatText';
@@ -34,7 +34,7 @@ export function PinsButton({ channel, myIdentity }: { channel: string; myIdentit
 function PinsPopover({ channel, myIdentity, anchor, onClose }: { channel: string; myIdentity?: string; anchor: DOMRect; onClose: () => void }) {
     const { t } = useTranslation();
     const pins = usePins(channel);
-    const presence = usePresence();
+    const resolveName = useNameResolver();
     const ref = useRef<HTMLDivElement>(null);
     const [missing, setMissing] = useState<string | null>(null);
     useDismiss(ref, onClose);
@@ -54,7 +54,7 @@ function PinsPopover({ channel, myIdentity, anchor, onClose }: { channel: string
                 {!pins && <div className="tc-loading" />}
                 {pins?.length === 0 && <p className="tc-pins-empty">{t('chat.noPins')}</p>}
                 {pins?.map(m => {
-                    const name = presence?.get(m.identity)?.name ?? m.name;
+                    const name = resolveName(m.identity) ?? m.name;
                     return (
                         // The whole entry goes to the message. Not a <button>: the text inside
                         // may hold links, mentions and spoilers, which are controls themselves.

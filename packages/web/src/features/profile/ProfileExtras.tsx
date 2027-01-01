@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { PresenceActivity, PresenceProfile } from '../../lib/types';
 import { ActivityRow } from '../../ui/ActivityRow';
 import { ClockIcon, DesktopIcon, GlobeIcon, PhoneIcon } from '../room/icons/Icons';

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { NewRoom } from '../../lib/types';
 import { errorMessage } from '../../lib/errorMessage';
 import './create-room-modal.css';

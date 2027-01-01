@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { VideoTrack, useLocalParticipant } from '@livekit/components-react';
 import type { Participant } from 'livekit-client';
 import { useCameraFlip } from '../hooks/useCameraFlip';

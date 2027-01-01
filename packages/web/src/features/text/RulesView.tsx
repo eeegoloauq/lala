@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { agreeToRules, useRules } from '../../lib/textChat';
 import { ChatText } from '../../ui/ChatText';
 import { useMeContext } from '../../lib/meContext';
 import { APP_NAME } from '../../lib/constants';
+import '../chat/chat-shared.css';
 import './text-chat.css';
 
 /**
@@ -11,7 +12,7 @@ import './text-chat.css';
  * agreement first, this is the only thing open until the visitor agrees; the server holds
  * back rooms and chats until then, so the button is not what keeps anyone out.
  */
-export function RulesView({ onAgreed, compact = false }: { onAgreed?: () => void; /** In a call's side panel, which has its own header. */ compact?: boolean }) {
+export function RulesView({ onAgreed }: { onAgreed?: () => void }) {
     const { t, i18n } = useTranslation();
     const rules = useRules();
     const server = useMeContext()?.serverName ?? APP_NAME;
@@ -34,12 +35,10 @@ export function RulesView({ onAgreed, compact = false }: { onAgreed?: () => void
     };
 
     return (
-        <section className={`tc-view tc-rules${compact ? ' tc-view-compact' : ''}`} aria-label={t('rules.title')}>
-            {!compact && (
-                <header className="tc-header">
-                    <h1 className="tc-header-name">{t('rules.title')}</h1>
-                </header>
-            )}
+        <section className="tc-view tc-rules" aria-label={t('rules.title')}>
+            <header className="tc-header">
+                <h1 className="tc-header-name">{t('rules.title')}</h1>
+            </header>
             {/* The same row as a chat message, written by the server itself. */}
             <div className="tc-list tc-rules-list">
                 <div className="tc-msg">

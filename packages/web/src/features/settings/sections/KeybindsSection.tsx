@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { keyLabel, useKeyCapture } from '../useKeyCapture';
 import { DEFAULT_SETTINGS, type AppSettings } from '../types';
 

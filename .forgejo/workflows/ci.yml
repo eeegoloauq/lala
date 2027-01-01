@@ -34,4 +34,5 @@ jobs:
         run: |
           cd packages/desktop
           npm ci
-          for f in main.js preload.js connection.js strings.js main/*.js; do node --check "$f" || exit 1; done
+          for f in main.js preload.js connection.js strings.js main/*.js main/activity/*.js; do node --check "$f" || exit 1; done
+          npm test

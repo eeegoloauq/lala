@@ -1,6 +1,7 @@
 import type { ChatAttachment, ChatMessage, ChatReactions, ChatReplyPreview } from '@lala/shared';
 import { config } from './config';
 import { redis } from './redis';
+import { namesOf } from './presence';
 import { attachmentOf, fileMetas } from './chatFiles';
 
 /**
@@ -26,6 +27,7 @@ export const MAX_SEARCH_QUERY = 200;
 export const MAX_SEARCH_RESULTS = 50;
 export const MAX_SEARCH_SCAN = 20_000;
 export const SEARCH_BATCH = 500;
+export const MAX_SEARCH_MS = 100;
 
 export const MESSAGE_ID = /^\d{1,16}-\d{1,10}$/;
 /** One emoji, possibly with modifiers and joiners: what a reaction may be. */
@@ -69,25 +71,27 @@ const reactionsOf = (raw: string | null | undefined): ChatReactions | undefined 
     return list?.length ? Object.fromEntries(list) : undefined;
 };
 
-/** Messages as the client gets them: reactions, pins and whether each file is still there. */
+/** Messages as the client gets them: live names, reactions, pins and whether each file is still there. */
 async function present(chat: string, entries: Array<[string, StoredMessage]>, pinnedIds?: Set<string>): Promise<ChatMessage[]> {
     if (entries.length === 0) return [];
     const ids = entries.map(([id]) => id);
-    const [reactions, pins, files] = await Promise.all([
+    const identities = entries.flatMap(([, m]) => (m.reply ? [m.identity, m.reply.identity] : [m.identity]));
+    const [reactions, pins, files, names] = await Promise.all([
         redis().hmget(reactionsKey(chat), ...ids),
         pinnedIds ? Promise.resolve(pinnedIds) : redis().hkeys(pinsKey(chat)).then((keys) => new Set(keys)),
         fileMetas(entries.flatMap(([, m]) => m.attachments?.map((a) => a.id) ?? [])),
+        namesOf(identities),
     ]);
     return entries.map(([id, m], i) => ({
         id,
         channel: chat,
         identity: m.identity,
-        name: m.name,
+        name: names.get(m.identity) ?? m.name,
         text: m.text,
         at: timeOf(id),
         attachments: m.attachments?.map((a) => attachmentOf(a.id, files.get(a.id), a)),
         reactions: reactionsOf(reactions[i]),
-        reply: m.reply,
+        reply: m.reply ? { ...m.reply, name: names.get(m.reply.identity) ?? m.reply.name } : undefined,
         pinned: pins.has(id) || undefined,
     }));
 }
@@ -112,8 +116,14 @@ export async function searchMessages(chat: string, query: string, limit: number)
     const matches: Array<[string, StoredMessage]> = [];
     let cursor = '+';
     let scanned = 0;
+    let timedOut = false;
+    const deadline = performance.now() + MAX_SEARCH_MS;
 
     while (scanned < MAX_SEARCH_SCAN && matches.length <= limit) {
+        if (scanned > 0 && performance.now() >= deadline) {
+            timedOut = true;
+            break;
+        }
         const count = Math.min(SEARCH_BATCH, MAX_SEARCH_SCAN - scanned);
         const raw = await redis().xrevrange(streamKey(chat), cursor, '-', 'COUNT', count) as Entry[];
         if (raw.length === 0) break;
@@ -129,7 +139,7 @@ export async function searchMessages(chat: string, query: string, limit: number)
         cursor = `(${raw[raw.length - 1][0]}`;
     }
 
-    return { messages: await present(chat, matches.slice(0, limit)), more: matches.length > limit };
+    return { messages: await present(chat, matches.slice(0, limit)), more: matches.length > limit || timedOut };
 }
 
 /** A message from the stream, or its pinned copy once the stream has let it go. */

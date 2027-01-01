@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { compressAvatar } from '../../../lib/avatarUtils';
 import { Avatar } from '../../room/VideoGrid/Avatar';
 import { useMeContext } from '../../../lib/meContext';

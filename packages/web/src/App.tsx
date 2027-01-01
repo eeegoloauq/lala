@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from './lib/i18n';
 import './lib/i18n';
 import { ChannelSidebar } from './features/channels';
 import { RoomView } from './features/room';
@@ -18,13 +18,13 @@ import { useSidebarShortcut } from './hooks/useSidebarShortcut';
 import { PeopleIcon, SidebarIcon } from './features/room/icons/Icons';
 import { PeoplePanel } from './features/people/PeoplePanel';
 import { usePresenceSync } from './hooks/usePresenceSync';
-import { usePresence } from './lib/presence';
+import { useBots, usePresence } from './lib/presence';
 import { useDisplayName } from './hooks/useDisplayName';
 import { usePersistedVolumes } from './hooks/usePersistedVolumes';
 import type { NewRoom } from './lib/types';
 import { deriveRoomKeys, newRoomSalt } from './lib/roomKeys';
 import { MAX_NAME_LENGTH } from './lib/constants';
-import { getMyAvatar, saveMyAvatar, clearMyAvatar, dropLegacyAvatarCache } from './lib/avatarUtils';
+import { getMyAvatar, saveMyAvatar, clearMyAvatar } from './lib/avatarUtils';
 import { deleteAvatar, uploadAvatar } from './lib/api';
 import { usePublishAvatars } from './hooks/usePublishAvatars';
 import { saveRoomPassword, getRoomPassword } from './lib/passwords';
@@ -78,12 +78,11 @@ export default function App() {
         setMyAvatar(dataUrl);
     }, []);
     // The server drops an avatar unused for 90 days (or loses Redis); this device then
-    // uploads its copy again. Also moves avatars set before they were kept on the server.
+    // uploads its copy again.
     const avatarChecked = useRef(false);
     useEffect(() => {
         if (!me || avatarChecked.current) return;
         avatarChecked.current = true;
-        dropLegacyAvatarCache();
         const local = getMyAvatar();
         if (local && !me.avatar) uploadAvatar(local).catch(err => console.warn('[App] Uploading the avatar failed:', err));
     }, [me]);
@@ -116,6 +115,7 @@ export default function App() {
     // narrower ones start without it, and phones open it as a drawer over the page.
     // A server without presence has no list and no button for it.
     const presenceList = usePresence();
+    const botsList = useBots();
     const hasPresence = !gated && presenceList !== null;
     const isWide = useMediaQuery('(min-width: 1100px)');
     const [peopleOpen, setPeopleOpen] = useState(false);
@@ -208,9 +208,9 @@ export default function App() {
             doNotDisturb: myStatus === 'dnd',
             open: (id) => handleOpenText({ kind: 'chat', id }),
             channelName: (id) => channels?.find(c => c.id === id)?.name,
-            personName: (id) => presenceList?.get(id)?.name,
+            personName: (id) => presenceList?.get(id)?.name ?? botsList?.get(id)?.name,
         });
-    }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList]);
+    }, [me?.identity, settings.soundChat, settings.chatNotifications, myStatus, handleOpenText, channels, presenceList, botsList]);
 
     const handleLeave = useCallback(() => {
         const leaving = callRoomId ?? route.roomId;

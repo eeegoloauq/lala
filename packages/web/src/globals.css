@@ -169,30 +169,10 @@ button {
 
 
 
-/* ─── LiveKit Component Overrides ─── */
+/* ─── LiveKit Container ─── */
 .lk-room-container {
-  height: 100% !important;
-  background: transparent !important;
-}
-
-.lk-grid-layout {
-  gap: 8px !important;
-}
-
-.lk-participant-tile {
-  border-radius: var(--border-radius-lg) !important;
-  overflow: hidden !important;
-  border: 2px solid transparent !important;
-  transition: border-color var(--transition-normal) !important;
-}
-
-.lk-participant-tile[data-lk-speaking="true"] {
-  border-color: var(--accent) !important;
-  box-shadow: var(--shadow-glow) !important;
-}
-
-.lk-focus-layout {
-  gap: 8px !important;
+  height: 100%;
+  background: transparent;
 }
 
 /* ─── Create Channel Modal ─── */

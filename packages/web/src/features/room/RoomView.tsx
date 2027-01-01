@@ -3,7 +3,7 @@ import { DisconnectReason, ExternalE2EEKeyProvider, isE2EESupported, Room, creat
 import type { AudioCaptureOptions, LocalAudioTrack } from 'livekit-client';
 import E2EEWorker from 'livekit-client/e2ee-worker?worker';
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { getRoom, getToken } from '../../lib/api';
 import { ApiError } from '../../lib/types';
 import type { TokenResponse } from '../../lib/types';

@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { useState } from 'react';
 import type { NewRoom, RoomInfo } from '../../lib/types';
 import { getTemplates } from '../../lib/roomTemplates';

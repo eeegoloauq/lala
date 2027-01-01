@@ -38,12 +38,14 @@ function readDeafened(metadata: string): boolean {
     try { return JSON.parse(metadata || '{}').deafened === true; } catch { return false; }
 }
 
-async function describe(state: RoomState): Promise<ListedRoom> {
+async function describe(state: RoomState, hasParticipants = true): Promise<ListedRoom> {
     const [participants, serverMuted, voiced, addedBots] = await Promise.all([
-        getRoomService().listParticipants(state.id).catch((err) => {
-            if (isNotFound(err)) return [];   // created a moment ago, LiveKit has no room yet
-            throw err;
-        }),
+        hasParticipants
+            ? getRoomService().listParticipants(state.id).catch((err) => {
+                if (isNotFound(err)) return [];   // created a moment ago, LiveKit has no room yet
+                throw err;
+            })
+            : Promise.resolve([]),
         listMuted(state.id),
         listVoiced(state.id),
         listAddedBots(state.id),
@@ -84,11 +86,12 @@ async function listRooms(): Promise<ListedRoom[]> {
     if (inflight) return inflight;
     const started = generation;
     const fetch = (async () => {
-        const states = await listRoomStates();
+        const [states, liveRooms] = await Promise.all([listRoomStates(), getRoomService().listRooms()]);
+        const activeIds = new Set(liveRooms.filter((r) => r.numParticipants > 0).map((r) => r.name));
         // Configured rooms first, in config order, then the others by age.
         const order = (s: RoomState) => s.permanent?.position ?? Number.MAX_SAFE_INTEGER;
         states.sort((a, b) => order(a) - order(b) || a.createdAt - b.createdAt);
-        const rooms = await Promise.all(states.map(describe));
+        const rooms = await Promise.all(states.map((s) => describe(s, activeIds.has(s.id))));
         // A webhook may have invalidated the list while this was in flight.
         if (generation === started) cache = { rooms, expiresAt: Date.now() + CACHE_TTL_MS };
         return rooms;

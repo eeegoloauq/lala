@@ -13,6 +13,7 @@
     <p>Features E2EE for password-protected rooms, screen sharing with system audio, configurable audio quality, Discord and WinXP themes, and room administration.</p>
   </description>
   <icon type="stock">lala-desktop</icon>
+  <icon type="remote" width="256" height="256">https://raw.githubusercontent.com/eeegoloauq/lala/main/packages/desktop/build/icons/256x256.png</icon>
   <launchable type="desktop-id">lala-desktop.desktop</launchable>
   <url type="homepage">https://github.com/eeegoloauq/lala</url>
   <url type="bugtracker">https://github.com/eeegoloauq/lala/issues</url>

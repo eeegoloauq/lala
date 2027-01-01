@@ -1,5 +1,5 @@
-import { FORMAT_MARKS, type FormatKind } from '../../../lib/chatMarkup';
-import type { PresenceStatus } from '../../../lib/types';
+import { FORMAT_MARKS, type FormatKind } from '../../lib/chatMarkup';
+import type { PresenceStatus } from '../../lib/types';
 
 /** Someone the `@` picker offers. */
 export interface MentionCandidate {

@@ -9,11 +9,9 @@ import { ThemeProvider } from './features/settings/ThemeProvider';
 import { initSecureStore } from './lib/secureStore';
 import './themes';
 import './globals.css';
-import '@livekit/components-styles';
 
 /**
  * React entry point.
- * Imports LiveKit styles and our global CSS.
  */
 // Only a built app gets the service worker. Under the dev server it would serve Vite's
 // unhashed modules from its cache, mixing old and new ones (two copies of React among them),

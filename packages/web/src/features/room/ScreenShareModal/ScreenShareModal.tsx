@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { getScreenShareQuality, type ScreenShareQuality } from '../hooks/useScreenShare';
 import type { AppSettings } from '../../settings/types';
 import type { DesktopSource } from '../../../types/electron';

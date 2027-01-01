@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { getServerBans, unbanFromServer } from '../../../lib/api';
 import type { ServerBan } from '../../../lib/types';
 import { errorMessage } from '../../../lib/errorMessage';

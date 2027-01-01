@@ -29,6 +29,20 @@ export const useBotInfo = (identity: string): PresenceBot | undefined =>
     useSyncExternalStore(botsStore.subscribe, () => botsStore.get()?.get(identity));
 export const useMyStatus = () => useSyncExternalStore(myStatusStore.subscribe, myStatusStore.get);
 
+/** Current display name for a single person or configured bot; re-renders only when their name changes. */
+export function useKnownName(identity: string): string | undefined {
+    const person = useSyncExternalStore(peopleStore.subscribe, () => peopleStore.get()?.get(identity)?.name);
+    const bot = useSyncExternalStore(botsStore.subscribe, () => botsStore.get()?.get(identity)?.name);
+    return person ?? bot;
+}
+
+/** Reactive name lookup across both people and configured bots. */
+export function useNameResolver(): (identity: string) => string | undefined {
+    const people = usePresence();
+    const bots = useBots();
+    return (identity) => people?.get(identity)?.name ?? bots?.get(identity)?.name;
+}
+
 /** What others see of a chosen status: invisible is offline, and online goes idle without input. */
 export function shownStatus(choice: PresenceChoice, idle: boolean): PresenceStatus {
     if (choice === 'invisible') return 'offline';

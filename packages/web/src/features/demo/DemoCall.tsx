@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { Ref } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import type { ReceivedChatMessage } from '@livekit/components-react';
 import type { Participant } from 'livekit-client';
 import { ParticipantTileView } from '../room/VideoGrid/ParticipantTile';

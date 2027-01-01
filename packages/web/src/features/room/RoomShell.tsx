@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import type { TransitionEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../lib/i18n';
 import { useTracks, RoomAudioRenderer, useLocalParticipant, useLocalParticipantPermissions, useRoomContext, useParticipants, useConnectionState, useConnectionQualityIndicator } from '@livekit/components-react';
 import { isTrackReference } from '@livekit/components-react';
 import { ConnectionQuality, ConnectionState, Track } from 'livekit-client';
@@ -9,7 +9,7 @@ import { FocusLayout } from './FocusLayout/FocusLayout';
 import { ControlBar } from './ControlBar/ControlBar';
 import { ChatPanel, DESKTOP_CHAT_QUERY } from './ChatPanel/ChatPanel';
 import type { ChatPlacement } from './ChatPanel/ChatPanel';
-import type { MentionCandidate } from './ChatPanel/composerTools';
+import type { MentionCandidate } from '../chat/composerTools';
 import { useMicSound, useTalkingWhileMuted } from './hooks/useMicSounds';
 import { playMuteSound, playUnmuteSound } from '../../lib/sounds';
 import { useIosAudioKeepAlive } from './hooks/useIosAudioKeepAlive';

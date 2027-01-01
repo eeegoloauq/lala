@@ -140,6 +140,33 @@ export async function nameOf(identity: string): Promise<string> {
     return name || config().users.get(identity)?.name || 'Someone';
 }
 
+/**
+ * Current display names for a batch of identities (configured bots, latest presence
+ * heartbeat, or configured member name). Unknown/departed identities are omitted so
+ * callers can fall back to the historical snapshot stored on the message.
+ */
+export async function namesOf(identities: Iterable<string>): Promise<Map<string, string>> {
+    const { bots, users } = config();
+    const resolved = new Map<string, string>();
+    const humanIds: string[] = [];
+    for (const id of new Set(identities)) {
+        const bot = bots.get(id);
+        if (bot) resolved.set(id, bot.name);
+        else humanIds.push(id);
+    }
+    if (humanIds.length > 0) {
+        const pipeline = redis().pipeline();
+        for (const id of humanIds) pipeline.hget(stateKey(id), 'name');
+        const results = (await pipeline.exec()) ?? [];
+        humanIds.forEach((id, i) => {
+            const live = results[i]?.[1];
+            const name = (typeof live === 'string' && live) || users.get(id)?.name;
+            if (name) resolved.set(id, name);
+        });
+    }
+    return resolved;
+}
+
 export async function sweepPresence(): Promise<void> {
     const removed = await redis().zremrangebyscore(ONLINE, '-inf', Date.now());
     if (removed > 0) announce();

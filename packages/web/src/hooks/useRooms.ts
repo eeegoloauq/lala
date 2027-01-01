@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { RoomInfo, CreateRoomRequest } from '../lib/types';
 import { getRooms, createRoom, getPresenceTicket } from '../lib/api';
-import { peekBootstrapRooms } from '../lib/bootstrap';
+import { peekBootstrapRooms, takeBootstrapTicket } from '../lib/bootstrap';
 import { presenceChanged } from '../lib/presence';
 import { IS_DEMO } from '../lib/env';
 import { applyChatEvent, resyncChat } from '../lib/textChat';
@@ -158,7 +158,7 @@ export function useRooms() {
         };
 
         const connect = async () => {
-            const ticket = await getPresenceTicket().catch(() => undefined);
+            const ticket = takeBootstrapTicket() ?? await getPresenceTicket().catch(() => undefined);
             if (!active) return;
             es = new EventSource(ticket ? `/api/events?ticket=${encodeURIComponent(ticket)}` : '/api/events');
             const stream = es;
@@ -168,14 +168,17 @@ export function useRooms() {
             // Fetch on every room change event from LiveKit webhook
             es.addEventListener('rooms_updated', () => fetchRooms());
 
-            // Re-fetch when SSE reconnects (may have missed events while disconnected)
-            // Server sends custom 'connected' event on each new SSE connection
+            // Re-fetch when SSE reconnects (may have missed events while disconnected).
+            // The initial `connected` event immediately follows /api/bootstrap or the
+            // mount fetch, so only subsequent reconnects need to resync.
             es.addEventListener('connected', () => {
                 retryAttempt = 0;
                 clearDown();
-                fetchRooms();
-                presenceChanged();
-                if (connectedOnce) resyncChat();
+                if (connectedOnce) {
+                    fetchRooms();
+                    presenceChanged();
+                    resyncChat();
+                }
                 connectedOnce = true;
             });
 

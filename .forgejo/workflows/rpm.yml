@@ -1,0 +1,36 @@
+# Manual RPM build for testing dev on Fedora.
+name: rpm
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rpm:
+    runs-on: docker
+    container:
+      image: node:24-bookworm
+      volumes:
+        - ci-npm-cache:/root/.npm
+        - ci-electron-cache:/root/.cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install rpmbuild
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends rpm
+      - name: Build desktop RPM
+        working-directory: packages/desktop
+        run: |
+          npm ci --prefer-offline
+          npm run generate-icons
+          npx electron-builder --linux rpm --publish never
+          ls -lh dist/*.rpm
+      - uses: https://data.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: lala-rpm
+          path: packages/desktop/dist/*.rpm
+          retention-days: 7

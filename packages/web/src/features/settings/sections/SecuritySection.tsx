@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '../../../lib/i18n';
 import { getPassPool, removeFromPool, clearAllPasswords } from '../../../lib/passwords';
 
 interface SecuritySectionProps {

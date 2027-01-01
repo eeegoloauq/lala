@@ -1,4 +1,4 @@
-import type { TFunction } from 'i18next';
+import type { TFunction } from './i18n';
 import { ApiError } from './types';
 
 // Codes people run into, in words; anything else shows its code.

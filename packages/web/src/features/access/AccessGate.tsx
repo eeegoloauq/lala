@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
+import { useTranslation } from '../../lib/i18n';
+import type { TFunction } from '../../lib/i18n';
 import { getAccess, submitAccessPassword, submitAccessInvite, ACCESS_REQUIRED_EVENT } from '../../lib/api';
 import { loadBootstrap } from '../../lib/bootstrap';
 import { hasPendingClaim } from '../../lib/adminClaim';
