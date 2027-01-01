@@ -87,7 +87,7 @@ async function listRooms(): Promise<ListedRoom[]> {
     const started = generation;
     const fetch = (async () => {
         const [states, liveRooms] = await Promise.all([listRoomStates(), getRoomService().listRooms()]);
-        const activeIds = new Set(liveRooms.filter((r) => r.numParticipants > 0).map((r) => r.name));
+        const activeIds = new Set(liveRooms.map((r) => r.name));
         // Configured rooms first, in config order, then the others by age.
         const order = (s: RoomState) => s.permanent?.position ?? Number.MAX_SAFE_INTEGER;
         states.sort((a, b) => order(a) - order(b) || a.createdAt - b.createdAt);
